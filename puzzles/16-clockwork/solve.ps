@@ -1,0 +1,21 @@
+%!PS
+% Clockwork: print elapsed ticks and the one incorrect clock.
+/period [5 7 9 11 13] def
+/dial [4 6 1 8 9] def
+/names (ABCDE) def
+1 1 5000 {
+  /t exch def
+  /wrong 0 def
+  0 1 4 {
+    /i exch def
+    t period i get mod dial i get ne {
+      /wrong wrong 1 add def
+      /bad i def
+    } if
+  } for
+  wrong 1 eq {
+    t 12 string cvs print ( ) print
+    names bad 1 getinterval print (\n) print
+  } if
+} for
+flush
