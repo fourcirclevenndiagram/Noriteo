@@ -1,18 +1,25 @@
 %!PS
+% Clockwork: PostScript 스택 언어의 for 루프와 mod 연산으로 고장난 시계 한 대를 찾는다.
 % Clockwork: print elapsed ticks and the one incorrect clock.
+% /이름 값 def는 딕셔너리에 이름과 값을 정의한다. 배열은 0 기반이다.
 /period [5 7 9 11 13] def
 /dial [4 6 1 8 9] def
 /names (ABCDE) def
+% for는 시작값·증가량·끝값·프로시저를 스택에서 꺼내 반복하며 반복값을 스택에 올린다.
 1 1 5000 {
+  % exch로 이름과 방금 들어온 시간을 뒤집어 def가 받을 순서로 맞춘다.
   /t exch def
   /wrong 0 def
   0 1 4 {
     /i exch def
+    % 후위 표기법: period i get으로 주기를 읽고 mod로 나머지를 구한 후 dial i get과 ne로 비교한다.
     t period i get mod dial i get ne {
+      % 오차 개수를 올리고 현재 시계 인덱스를 기억한다.
       /wrong wrong 1 add def
       /bad i def
     } if
   } for
+  % 오차가 하나일 때만 cvs로 정수를 문자열로 바꾸고 getinterval로 시계 이름 한 글자를 꺼낸다.
   wrong 1 eq {
     t 12 string cvs print ( ) print
     names bad 1 getinterval print (\n) print
