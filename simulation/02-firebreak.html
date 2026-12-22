@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숲과 방화선 · Noriteo</title>
+<style>
+:root{--accent:#ffc176;--muted:#a1b1c9;--line:#303e54;--fg:#f5f8ff;--sheet:#141f31;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1160px;padding:0 4vw 36px;background:radial-gradient(ellipse at 77% 0,#1b2842,transparent 54%),#0b1321;color:var(--fg);font:16px/1.6 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+header,.row,.caption{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid var(--line);padding:19px 0;letter-spacing:1.8px;font:bold 13px monospace;color:var(--accent)}
+header span{color:var(--fg);font-size:16px}header span::before{content:"◈ ";color:var(--accent)}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.055em;margin:26px 0 0;line-height:1.24}
+p{margin:8px 0; color:#c0cee1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:16px;align-items:start;margin-top:24px}
+section,aside{border:1px solid var(--line);border-radius:19px;background:var(--sheet);min-width:0;overflow:hidden}
+aside{padding:18px}
+h2,.caption{font-size:15px;margin:0}
+.caption{padding:12px 17px;font-weight:700}
+.caption b,output,strong{color:var(--accent)}
+#stage{background:#0e192a;user-select:none;-webkit-user-select:none}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+svg text{fill:var(--fg);font:18px system-ui,sans-serif}svg .small{font-size:16px;fill:#a6b7d1}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+#stats div{padding:13px 15px;min-width:0;color:var(--muted);font-size:13px}
+#stats div+div{border-left:1px solid var(--line)}
+#stats b{display:block;color:var(--fg);font-size:clamp(17px,2vw,24px);letter-spacing:-.025em;overflow-wrap:anywhere}
+#stats div:first-child b{color:var(--accent)}
+label{display:block;margin:13px 0;color:#cbd7e8;font-size:14px}
+input,button,select{display:block;width:100%;background:#23334b;color:var(--fg);border:1px solid #3a4d69;border-radius:10px;padding:10px;font:inherit;accent-color:var(--accent);margin:5px 0 0;min-height:44px}
+input[type=range]{margin:0;min-height:28px;padding:0;cursor:pointer}
+button{font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}button.primary{border-color:transparent;background:var(--accent);color:#091421}
+button:hover{filter:brightness(1.14)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid white;outline-offset:2px}
+aside p,footer,#note{font-size:14px;line-height:1.65}
+aside p{margin:12px 0 0}
+#note{border-top:1px solid var(--line);padding:12px 16px;color:#dae4f3;min-height:48px}
+footer{margin:17px 0;padding-left:15px;border-left:3px solid var(--accent);color:var(--muted)}
+footer b{color:#e3ecff}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:12px;margin-top:16px}aside{padding:15px}h1{margin-top:17px}label{margin:9px 0}}
+@media(max-width:500px){body{padding:0 12px 18px;font-size:15px}header{font-size:11px;padding:14px 0}#stats div{padding:8px 7px;font-size:12px}#stats b{font-size:16px}.caption{font-size:13px;padding:10px 12px}#note{font-size:13px;padding:10px 12px}svg text{font-size:21px}svg .small{font-size:19px}}
+</style>
+<header><span>NORITEO</span>SIMULATION / 02</header>
+<h1>숲과 방화선</h1>
+<p>숲을 가로질러 방화선을 놓고 불길이 어디까지 번지는지 비교하세요. 같은 숲을 여러 번 실험할 수 있어요.</p>
+<main>
+<section>
+<div class="caption"><span>초록은 나무 · 주황은 불 · 회색은 재</span><b id="tick"></b></div>
+<div id="stage"><svg id="map" viewBox="0 0 640 400" aria-label="초록은 나무 · 주황은 불 · 회색은 재"></svg></div>
+<div id="stats"></div>
+<div id="note"></div>
+</section>
+<aside>
+<h2>실험 조건</h2>
+<label>나무 밀도 <output id="densityText"></output><input id="density" type="range" value="80" min="35" max="100"></label>
+<label>바람이 향하는 방향<select id="wind"><option value="1">동쪽 →</option><option value="0">무풍</option><option value="-1">서쪽 ←</option></select></label>
+<label>방화선 위치 <output id="lineText"></output><input type="range" min="0" max="40" value="0" id="line"></label>
+<div class="row"><button id="go" class="primary">시작</button><button id="step">한 틱</button></div>
+<div class="row"><button id="finish">끝까지</button><button id="reset">초기화</button></div>
+<p>지도를 눌러 해당 열에 방화선을 놓으세요. 같은 열을 다시 누르면 해제됩니다. 발화 지점이 있는 4열에는 놓을 수 없어요. 설정 변경 시 처음으로 돌아갑니다.</p>
+</aside>
+</main>
+<footer><b>코드 읽기</b>　<code>spread()</code>에서 불붙은 나무는 다음 틱에 재가 되고 상하좌우 나무만 점화할 수 있습니다. 각 칸의 방향별 점화 확률을 같은 난수로 비교해 조건 변경의 효과를 볼 수 있습니다. 실제 화재를 예측하는 모델은 아닙니다.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const accent='#ffc176', colors=['#ff849d','#72ddff','#f6cb72','#83e6b5'];
+const say=(id,s)=>$(id).textContent=s;
+function stats(...cells) {
+  $('stats').innerHTML=cells.map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
+}
+// 같은 시드에서 같은 난수열을 만드는 선형 합동 생성기.
+function randomFrom(seed) {
+  let state=seed>>>0;
+  return ()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+}
+
+const W=40,H=25;
+let cells,total,t,timer,toss;
+function run(on){
+  clearInterval(timer);timer=on?setInterval(spread,110):null;
+  say('go',on?'일시정지':'시작');
+}
+function reset(){
+  run(false);t=0;
+  const r=randomFrom(861);
+  const line=+$('line').value;
+  // 지도용 난수는 방화선 유무와 무관하게 항상 같은 횟수로 뽑는다.
+  cells=Array.from({length:W*H},(_,i)=>{
+    const tree=r()*100<+$('density').value;
+    if(i%W===3&&Math.abs(Math.floor(i/W)-12)<2)return 2;
+    if(i%W+1===line)return 4;
+    return tree?1:0;
+  });
+  toss=cells.map(()=>Array.from({length:4},()=>r()));
+  total=cells.filter(c=>c===1||c===2).length;
+  say('densityText',$('density').value+'%');
+  say('lineText',line?line+'열':'없음');render();
+}
+function spread(draw=true){
+  const next=cells.slice();
+  // 현재 틱의 불만 전파해야 한 틱에 두 칸 이상 번지지 않는다.
+  cells.forEach((c,i)=>{
+    if(c!==2)return;
+    next[i]=3;
+    [1,-1,W,-W].forEach((d,k)=>{
+      if((d===1&&i%W===W-1)||(d===-1&&i%W===0))return;
+      const chance=.8+(k<2?d*+$('wind').value*.19:0);
+      if(cells[i+d]===1&&toss[i][k]<chance)next[i+d]=2;
+    });
+  });
+  cells=next;t++;if(draw)render();
+}
+function render(){
+  let g='',on=0,safe=0,far=0;
+  const palette=['#14283a','#42977b','#ff8a47','#465264','#f6cf8c'];
+  cells.forEach((c,i)=>{
+    const x=i%W,y=Math.floor(i/W);
+    if(c===1)safe++;
+    if(c===2)on++;
+    if(c===2||c===3)far=Math.max(far,x+1);
+    g+='<rect x="'+(x*16+1)+'" y="'+(y*16+1)+'" width="14" height="14" rx="'+(c===1?6:2)+'" fill="'+palette[c]+'"/>';
+    if(c===2)g+='<circle cx="'+(x*16+8)+'" cy="'+(y*16+8)+'" r="4" fill="#ffdd96"/>';
+  });
+  $('map').innerHTML=g;$('map').style.cursor='crosshair';
+  if(!on)run(false);
+  $('go').disabled=$('step').disabled=$('finish').disabled=!on;
+  say('tick',t+'틱'+(!on?' · 종료':''));
+  stats(['남은 나무',safe+'그루'],['불붙은 나무',on+'그루'],['재가 된 나무',total-safe-on+'그루']);
+  say('note','전체 '+total+'그루 중 '+Math.round(safe*100/total)+'%가 아직 타지 않았습니다. 불길은 동쪽으로 '+far+'열까지 닿았습니다.');
+}
+$('go').onclick=()=>run(!timer);
+$('step').onclick=()=>{run(false);spread()};
+$('finish').onclick=()=>{run(false);while(cells.includes(2))spread(false);render()};
+$('map').onclick=e=>{
+  const rect=$('map').getBoundingClientRect();
+  const col=Math.min(W,1+Math.floor((e.clientX-rect.left)/rect.width*W));
+  if(col===4)return;
+  $('line').value=+$('line').value===col?0:col;reset();
+};
+$('line').oninput=()=>{
+  if(+$('line').value===4)$('line').value=$('lineText').textContent==='3열'?5:3;
+  reset();
+};
+$('density').oninput=$('wind').onchange=$('reset').onclick=reset;
+reset();
+</script>
+</html>

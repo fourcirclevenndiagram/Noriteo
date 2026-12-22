@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>병목 라우터 · Noriteo</title>
+<style>
+:root{--accent:#acafff;--muted:#a1b1c9;--line:#303e54;--fg:#f5f8ff;--sheet:#141f31;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1160px;padding:0 4vw 36px;background:radial-gradient(ellipse at 77% 0,#1b2842,transparent 54%),#0b1321;color:var(--fg);font:16px/1.6 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+header,.row,.caption{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid var(--line);padding:19px 0;letter-spacing:1.8px;font:bold 13px monospace;color:var(--accent)}
+header span{color:var(--fg);font-size:16px}header span::before{content:"◈ ";color:var(--accent)}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.055em;margin:26px 0 0;line-height:1.24}
+p{margin:8px 0; color:#c0cee1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:16px;align-items:start;margin-top:24px}
+section,aside{border:1px solid var(--line);border-radius:19px;background:var(--sheet);min-width:0;overflow:hidden}
+aside{padding:18px}
+h2,.caption{font-size:15px;margin:0}
+.caption{padding:12px 17px;font-weight:700}
+.caption b,output,strong{color:var(--accent)}
+#stage{background:#0e192a;user-select:none;-webkit-user-select:none}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+svg text{fill:var(--fg);font:18px system-ui,sans-serif}svg .small{font-size:16px;fill:#a6b7d1}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+#stats div{padding:13px 15px;min-width:0;color:var(--muted);font-size:13px}
+#stats div+div{border-left:1px solid var(--line)}
+#stats b{display:block;color:var(--fg);font-size:clamp(17px,2vw,24px);letter-spacing:-.025em;overflow-wrap:anywhere}
+#stats div:first-child b{color:var(--accent)}
+label{display:block;margin:13px 0;color:#cbd7e8;font-size:14px}
+input,button,select{display:block;width:100%;background:#23334b;color:var(--fg);border:1px solid #3a4d69;border-radius:10px;padding:10px;font:inherit;accent-color:var(--accent);margin:5px 0 0;min-height:44px}
+input[type=range]{margin:0;min-height:28px;padding:0;cursor:pointer}
+button{font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}button.primary{border-color:transparent;background:var(--accent);color:#091421}
+button:hover{filter:brightness(1.14)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid white;outline-offset:2px}
+aside p,footer,#note{font-size:14px;line-height:1.65}
+aside p{margin:12px 0 0}
+#note{border-top:1px solid var(--line);padding:12px 16px;color:#dae4f3;min-height:48px}
+footer{margin:17px 0;padding-left:15px;border-left:3px solid var(--accent);color:var(--muted)}
+footer b{color:#e3ecff}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:12px;margin-top:16px}aside{padding:15px}h1{margin-top:17px}label{margin:9px 0}}
+@media(max-width:500px){body{padding:0 12px 18px;font-size:15px}header{font-size:11px;padding:14px 0}#stats div{padding:8px 7px;font-size:12px}#stats b{font-size:16px}.caption{font-size:13px;padding:10px 12px}#note{font-size:13px;padding:10px 12px}svg text{font-size:21px}svg .small{font-size:19px}}
+</style>
+<header><span>NORITEO</span>NETWORK LAB / 02</header>
+<h1>병목 라우터</h1>
+<p>패킷이 한꺼번에 도착하면 어떻게 될까요? 버퍼 크기를 바꿔 손실률과 대기 시간이 어떻게 달라지는지 살펴보세요.</p>
+<main>
+<section>
+<div class="caption"><span>선입선출 버퍼 · 한 칸은 패킷 1개</span><b id="tick"></b></div>
+<div id="stage"><svg id="map" viewBox="0 0 640 386" aria-label="선입선출 버퍼 · 한 칸은 패킷 1개"></svg></div>
+<div id="stats"></div>
+<div id="note"></div>
+</section>
+<aside>
+<h2>트래픽 설정</h2>
+<label>유입 패턴<select id="mode"><option value="burst">폭주 · 12개씩 2틱, 4틱 휴식</option><option value="flat">균일 · 매 틱 4개</option></select></label>
+<label>버퍼 크기 <output id="capText"></output><input type="range" min="4" max="48" value="16" step="4" id="cap"></label>
+<label>틱당 전송량 <output id="rateText"></output><input type="range" min="1" max="8" value="4" id="rate"></label>
+<div class="row"><button id="go" class="primary">시작</button><button id="step">한 틱</button></div>
+<div class="row"><button id="finish">끝까지</button><button id="reset">초기화</button></div>
+<p>두 패턴 모두 60틱에 걸쳐 총 240개를 보냅니다. 이후에는 큐가 빌 때까지 전송합니다. 설정을 바꾸면 초기화됩니다.</p>
+</aside>
+</main>
+<footer><b>코드 읽기</b>　<code>advance()</code>는 매 틱 입구에서 패킷을 먼저 받고, 자리가 없으면 새 패킷을 버립니다. 같은 틱에 전송되면 대기 시간은 0입니다. 버퍼를 8칸과 32칸으로 바꿔 폭주 패턴을 비교해 보세요.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const accent='#acafff', colors=['#ff849d','#72ddff','#f6cb72','#83e6b5'];
+const say=(id,s)=>$(id).textContent=s;
+function stats(...cells) {
+  $('stats').innerHTML=cells.map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
+}
+
+let q,time,incoming,drop,sent,wait,log,timer;
+const finished=()=>time>=60&&!q.length;
+function run(on){
+  clearInterval(timer);timer=on?setInterval(()=>advance(),350):null;
+  say('go',on?'일시정지':'시작');
+}
+function reset(){
+  run(false);q=[];time=incoming=drop=sent=wait=0;log=[];
+  say('capText',$('cap').value+'칸');say('rateText',$('rate').value+'개');
+  render();
+}
+function advance(draw=true){
+  const n=time>=60?0:$('mode').value==='flat'?4:(time%6<2?12:0);
+  incoming+=n;
+  const lost=Math.max(0,q.length+n-+$('cap').value);
+  drop+=lost;
+  for(let i=0;i<n-lost;i++)q.push(time);
+  // 각 패킷은 도착 시각을 기억한다. 큐의 맨 앞부터 내보낸다.
+  const served=Math.min(q.length,+$('rate').value);
+  for(let i=0;i<served;i++)wait+=time-q.shift();
+  sent+=served;time++;log.push({size:q.length,lost,n,served});
+  if(draw)render();
+}
+function render(){
+  if(finished())run(false);
+  const cap=+$('cap').value,prev=log[log.length-1]||{n:0,served:0,lost:0};
+  let g='<text x="32" y="40">유입 +'+prev.n+'</text><text x="320" y="40" text-anchor="middle" style="fill:'+accent+'">대기 '+q.length+' / '+cap+'</text><text x="608" y="40" text-anchor="end" style="fill:#83e6b5">전송 '+prev.served+'</text>';
+  for(let i=0;i<48;i++){
+    const x=34+i%12*48,y=64+Math.floor(i/12)*32;
+    g+='<rect x="'+x+'" y="'+y+'" width="42" height="25" rx="5" fill="'+(i<q.length?accent:i<cap?'#32445f':'#172438')+'"/>';
+  }
+  g+='<text x="32" y="228" style="fill:'+accent+'">대기열 길이</text><text x="608" y="228" text-anchor="end" style="fill:#ff849d">이번 틱 폐기 '+prev.lost+'개</text>';
+  for(const k of [0,16,32,48])g+='<path stroke="#30415d" d="M58 '+(346-k*2)+'h550"/><text class="small" x="43" text-anchor="end" y="'+(352-k*2)+'">'+k+'</text>';
+  const dx=548/Math.max(60,log.length);
+  log.forEach((p,i)=>{
+    const x=58+dx*i;
+    g+='<rect x="'+x+'" y="'+(346-p.size*2)+'" width="'+dx*.86+'" height="'+p.size*2+'" fill="'+accent+'"/>';
+    if(p.lost)g+='<circle cx="'+(x+dx/2)+'" cy="245" r="3" fill="#ff849d"/>';
+  });
+  $('map').innerHTML=g+'<text x="58" y="374" class="small">1틱</text><text x="608" y="374" class="small" text-anchor="end">'+Math.max(60,time)+'틱</text>';
+  stats(['누적 손실률',(incoming?drop/incoming*100:0).toFixed(1)+'%'],['평균 대기',sent?(wait/sent).toFixed(2)+'틱':'—'],['전송 완료',sent+'개']);
+  say('tick',time+'틱'+(finished()?' · 종료':time>=60?' · 잔여 전송':''));
+  say('note','유입 '+incoming+'개 = 전송 '+sent+'개 + 대기 '+q.length+'개 + 폐기 '+drop+'개. 붉은 점은 손실이 발생한 틱입니다.');
+  $('go').disabled=$('step').disabled=$('finish').disabled=finished();
+}
+$('go').onclick=()=>run(!timer);
+$('step').onclick=()=>{run(false);advance()};
+$('finish').onclick=()=>{run(false);while(!finished())advance(false);render()};
+$('cap').oninput=$('rate').oninput=$('mode').onchange=$('reset').onclick=reset;
+reset();
+</script>
+</html>

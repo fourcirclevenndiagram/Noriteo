@@ -1,0 +1,15 @@
+03:11:52 deploy event=steady version=22 replicas=4 pool_min=10 pool_max=12 readiness=warm_pool
+03:11:53 db limit=80 other=8 app=40 free=32 rejected_per_s=0
+03:11:54 gateway ready=4 http_503_pct=0 p95_ms=83
+03:12:00 deploy event=resize version=22 replicas=8 strategy=recreate pool_min=10 pool_max=12 readiness=warm_pool
+03:12:01 deploy event=stopped old_replicas=4
+03:12:02 db limit=80 other=8 app=0 free=72 rejected_per_s=0
+03:12:03 deploy event=started new_replicas=8
+03:12:04 app event=warm_pool connected_by_pod=8,8,8,8,8,8,8,8 required_per_pod=10 ready=0
+03:12:05 db limit=80 other=8 app=72 free=0 rejected_per_s=8
+03:12:06 app event=warm_pool connected_by_pod=9,9,9,9,9,9,9,9 required_per_pod=10 ready=0
+03:12:07 gateway ready=0 http_503_pct=100 reason=no_healthy_upstream
+03:12:08 host cpu_pct=12 ram_pct=34 disk_pct=41
+03:12:35 db limit=80 other=8 app=72 free=0 rejected_per_s=8
+03:12:36 app event=warm_pool connected_by_pod=9,9,9,9,9,9,9,9 required_per_pod=10 ready=0
+03:12:37 gateway ready=0 http_503_pct=100 reason=no_healthy_upstream

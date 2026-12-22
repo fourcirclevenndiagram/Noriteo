@@ -1,0 +1,21 @@
+11:59:00 api order=A17 event=accepted status=202
+11:59:00 producer order=A17 version=7 event=publish batch_wait_ms=1200
+11:59:00 broker order=A17 event=queued delay_s=2
+11:59:02 worker order=A17 event=received attempt=1
+11:59:03 courier order=A17 event=printed
+11:59:50 deploy service=producer from=7 to=8 change=queue_adapter
+12:00:00 api order=B44 event=accepted status=202
+12:00:00 producer order=B44 version=8 event=publish batch_wait_ms=1200
+12:00:00 broker order=B44 event=queued delay_s=1200
+12:00:01 api order=C05 event=accepted status=202
+12:00:01 producer order=C05 version=8 event=publish batch_wait_ms=1200
+12:00:01 broker order=C05 event=queued delay_s=1200
+12:00:05 broker ready=0 delayed=31 inflight=0
+12:00:06 worker online=6 busy=0 poll=ok
+12:05:00 broker ready=0 delayed=142 inflight=0
+12:05:01 worker online=6 busy=0 poll=ok
+12:19:59 broker ready=0 delayed=420 inflight=0
+12:20:00 worker order=B44 event=received attempt=1
+12:20:01 courier order=B44 event=printed
+12:20:01 worker order=C05 event=received attempt=1
+12:20:02 courier order=C05 event=printed

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>딸기 경매장 · Noriteo</title>
+<style>
+:root{--accent:#ff9eb2;--muted:#a1b1c9;--line:#303e54;--fg:#f5f8ff;--sheet:#141f31;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1160px;padding:0 4vw 36px;background:radial-gradient(ellipse at 77% 0,#1b2842,transparent 54%),#0b1321;color:var(--fg);font:16px/1.6 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+header,.row,.caption{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid var(--line);padding:19px 0;letter-spacing:1.8px;font:bold 13px monospace;color:var(--accent)}
+header span{color:var(--fg);font-size:16px}header span::before{content:"◈ ";color:var(--accent)}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.055em;margin:26px 0 0;line-height:1.24}
+p{margin:8px 0; color:#c0cee1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:16px;align-items:start;margin-top:24px}
+section,aside{border:1px solid var(--line);border-radius:19px;background:var(--sheet);min-width:0;overflow:hidden}
+aside{padding:18px}
+h2,.caption{font-size:15px;margin:0}
+.caption{padding:12px 17px;font-weight:700}
+.caption b,output,strong{color:var(--accent)}
+#stage{background:#0e192a;user-select:none;-webkit-user-select:none}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+svg text{fill:var(--fg);font:18px system-ui,sans-serif}svg .small{font-size:16px;fill:#a6b7d1}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+#stats div{padding:13px 15px;min-width:0;color:var(--muted);font-size:13px}
+#stats div+div{border-left:1px solid var(--line)}
+#stats b{display:block;color:var(--fg);font-size:clamp(17px,2vw,24px);letter-spacing:-.025em;overflow-wrap:anywhere}
+#stats div:first-child b{color:var(--accent)}
+label{display:block;margin:13px 0;color:#cbd7e8;font-size:14px}
+input,button,select{display:block;width:100%;background:#23334b;color:var(--fg);border:1px solid #3a4d69;border-radius:10px;padding:10px;font:inherit;accent-color:var(--accent);margin:5px 0 0;min-height:44px}
+input[type=range]{margin:0;min-height:28px;padding:0;cursor:pointer}
+button{font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}button.primary{border-color:transparent;background:var(--accent);color:#091421}
+button:hover{filter:brightness(1.14)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid white;outline-offset:2px}
+aside p,footer,#note{font-size:14px;line-height:1.65}
+aside p{margin:12px 0 0}
+#note{border-top:1px solid var(--line);padding:12px 16px;color:#dae4f3;min-height:48px}
+footer{margin:17px 0;padding-left:15px;border-left:3px solid var(--accent);color:var(--muted)}
+footer b{color:#e3ecff}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:12px;margin-top:16px}aside{padding:15px}h1{margin-top:17px}label{margin:9px 0}}
+@media(max-width:500px){body{padding:0 12px 18px;font-size:15px}header{font-size:11px;padding:14px 0}#stats div{padding:8px 7px;font-size:12px}#stats b{font-size:16px}.caption{font-size:13px;padding:10px 12px}#note{font-size:13px;padding:10px 12px}svg text{font-size:21px}svg .small{font-size:19px}}
+</style>
+<header><span>NORITEO</span>BOT LEAGUE / 01</header>
+<h1>딸기 경매장</h1>
+<p>봇 다섯이 10만 원씩 들고 입찰합니다. 딸기 20상자를 경매한 뒤 순이익이 가장 큰 봇이 이겨요.</p>
+<main>
+<section>
+<div class="caption"><span>순이익 순위 · 원</span><b id="tick"></b></div>
+<div id="stage"><svg id="map" viewBox="0 0 640 416" aria-label="순이익 순위 · 원"></svg></div>
+<div id="stats"></div>
+<div id="note"></div>
+</section>
+<aside>
+<h2>경매 설정</h2>
+<label>시드<input type="number" id="seed" value="425" min="0" max="999999"></label>
+<label>예측 봇의 입찰률 <output id="pct"></output><input type="range" min="55" max="110" value="84" id="rate"></label>
+<button class="primary" id="step">한 상자 입찰</button>
+<div class="row"><button id="finish">끝까지</button><button id="reset">다시 시작</button></div>
+<p>상자당 12팩입니다. 가장 높은 가격을 제시한 봇이 낙찰받고, 판매 가능한 팩을 그날의 실제 시세로 팝니다. 동점 입찰은 추첨합니다.</p>
+<p>설정을 바꾸면 같은 조건으로 비교할 수 있게 처음부터 시작합니다.</p>
+</aside>
+</main>
+<footer><b>코드 읽기</b>　<code>quote()</code>에서 다섯 전략의 차이를 보세요. 예측 봇은 예상 판매량과 직전 시세를 함께 씁니다. 입찰률이 너무 낮으면 수익성 좋은 매물도 놓쳐요. 이 실험의 시세와 폐기율은 가상입니다.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const accent='#ff9eb2', colors=['#ff849d','#72ddff','#f6cb72','#83e6b5'];
+const say=(id,s)=>$(id).textContent=s;
+function stats(...cells) {
+  $('stats').innerHTML=cells.map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
+}
+// 같은 시드에서 같은 난수열을 만드는 선형 합동 생성기.
+function randomFrom(seed) {
+  let state=seed>>>0;
+  return ()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+}
+
+const fmt=n=>n.toLocaleString('ko-KR');
+const names=['시세','손실 최소','예측','확률','무작위'];
+const palette=[...colors,'#c4a7ff'];
+let lots,bots,turn,previous,last;
+// 매물과 추첨 순서를 먼저 만든다. 입찰 정책만 바꾸어도 시장은 동일하다.
+function reset(){
+  const rand=randomFrom(+$('seed').value);
+  lots=Array.from({length:20},()=>{
+    const price=1800+Math.floor(rand()*13)*100;
+    const fresh=65+Math.floor(rand()*33);
+    const actual=Math.round(price*(.77+.46*rand())/10)*10;
+    let sold=0;
+    for(let k=0;k<12;k++) sold+=rand()<fresh/100;
+    return {price,fresh,actual,sold,r:rand(),luck:rand(),draw:rand()};
+  });
+  bots=names.map((name,i)=>({name,i,cash:100000,count:0,waste:0,bid:0}));
+  turn=0;previous=null;last='첫 상자의 예상 시세와 신선도를 확인하고 입찰하세요.';
+  say('pct',$('rate').value+'%');
+  render();
+}
+function quote(bot,lot){
+  const {price,fresh,r,luck}=lot;
+  const expected=12*price*fresh/100;
+  // 실제 판매가와 판매량은 입찰 때 들여다보지 않는다.
+  const proposals=[
+    12*price*.74,
+    Math.max(0,12*fresh/100-(fresh>=92?1:2))*price*.98,
+    (price*.8+(previous||price)*.2)*12*fresh/100*(+$('rate').value/100),
+    expected*(luck<.28?1.02:.82),
+    12*price*(.4+r*.57)
+  ];
+  return Math.min(bot.cash,Math.round(proposals[bot.i]/100)*100);
+}
+function auction(){
+  if(turn===lots.length)return;
+  const box=lots[turn++];
+  bots.forEach(b=>b.bid=quote(b,box));
+  const high=Math.max(...bots.map(b=>b.bid));
+  const winners=bots.filter(b=>b.bid===high);
+  const winner=winners[Math.floor(box.draw*winners.length)];
+  // 팔리지 않은 팩은 수입이 없으므로 여기서 손실이 이미 반영된다.
+  const profit=box.actual*box.sold-high;
+  winner.cash+=profit;
+  winner.count++;
+  winner.waste+=12-box.sold;
+  previous=box.actual;
+  last=turn+'번 · '+winner.name+' 낙찰 '+fmt(high)+'원 → '+fmt(box.actual)+'원 × '+box.sold+'팩 판매, '+(12-box.sold)+'팩 폐기. 순이익 '+fmt(profit)+'원';
+}
+function render(){
+  const next=lots[turn],rank=[...bots].sort((a,b)=>b.cash-a.cash);
+  const scale=143/Math.max(1000,...bots.map(b=>Math.abs(b.cash-100000)));
+  say('tick',turn+' / 20 상자');
+  let svg='<text x="25" y="40" class="small">봇 · 낙찰 수</text><text x="299" y="40" text-anchor="middle" class="small">손익 0</text><text x="610" y="40" text-anchor="end" class="small">순이익 / 입찰가</text>';
+  svg+='<line x1="299" y1="57" x2="299" y2="394" stroke="#93a6c4" stroke-dasharray="4 4"/>';
+  rank.forEach((b,k)=>{
+    const y=91+k*67,n=b.cash-100000,w=scale*n,c=palette[b.i];
+    svg+='<g transform="translate(0 '+y+')"><circle cx="27" cy="-2" r="7" fill="'+c+'"/><text x="43" y="-3" style="font-weight:bold">'+b.name+'</text><text x="43" y="21" class="small">'+b.count+'상자</text><rect x="154" y="-14" width="290" height="25" rx="6" fill="#ffffff09"/><rect x="'+Math.min(299,299+w)+'" y="-14" width="'+Math.abs(w)+'" height="25" rx="6" fill="'+c+'"/><text x="610" y="-3" text-anchor="end" style="font-weight:bold;fill:'+c+'">'+(n>0?'+':'')+fmt(n)+'</text><text x="610" y="21" class="small" text-anchor="end">'+(turn?fmt(b.bid)+'원':'—')+'</text></g>';
+  });
+  $('map').innerHTML=svg;
+  const waste=bots.reduce((s,b)=>s+b.waste,0);
+  if(next)stats(['다음 상자',turn+1+'번'],['팩당 예상가',fmt(next.price)+'원'],['신선도',next.fresh+'%']);
+  else stats(['우승',rank.filter(b=>b.cash===rank[0].cash).map(b=>b.name).join(' · ')],['우승 자금',fmt(rank[0].cash)+'원'],['총 폐기',waste+'팩']);
+  say('note',last);
+  $('step').disabled=$('finish').disabled=!next;
+}
+$('step').onclick=()=>{auction();render()};
+$('finish').onclick=()=>{while(turn<20)auction();render()};
+$('seed').onchange=$('rate').oninput=$('reset').onclick=reset;
+reset();
+</script>
+</html>

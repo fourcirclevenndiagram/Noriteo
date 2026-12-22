@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>해류의 지문 · NORITEO</title>
+<style>
+*{box-sizing:border-box}body{background:#121319;color:#faf7f0;font:16px/1.6 system-ui,sans-serif;margin:0}
+main{width:min(94%,1240px);margin:auto;padding:26px 0 42px}
+header,footer,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:1.6px;padding:0 0 17px}
+header span,output,b{color:#7fe6df}section{display:grid;grid-template-columns:minmax(0,1fr) 294px;gap:32px;align-items:center;border-block:1px solid #393942;padding:28px 0}
+figure{margin:0}canvas{display:block;width:100%;height:auto}h1{font-size:32px;line-height:1.25;letter-spacing:-1.5px;margin:8px 0 16px}
+p{font-size:14px;color:#c4c4cd;word-break:keep-all;margin:0 0 22px}label,.row{font-weight:600;font-size:14px}
+input[type=range]{width:100%;margin:8px 0 16px;accent-color:#7fe6df}
+button,select{border:1px solid #555561;font:inherit;font-size:14px;border-radius:7px;color:#f9f9f9;background:#242630;padding:10px 12px;cursor:pointer}
+button:hover{filter:brightness(1.2)}button{font-weight:700;flex:1}
+#save{background:#7fe6df;color:#16161a;border-color:transparent}.row{margin:0 0 16px}
+footer{padding:18px 0;color:#bcbccc;letter-spacing:.6px;font-size:11px}output{font-family:monospace}
+@media(max-width:850px){section{grid-template-columns:1fr;gap:20px;padding:16px 0}main{width:min(92%,680px);padding-top:16px}header{font-size:10px}h1{font-size:26px;margin:0 0 8px}p{margin-bottom:12px}}
+</style>
+<main>
+<header>NORITEO　/　GENERATIVE ART <span>PRINT　01</span></header>
+<section>
+<figure><canvas width="1680" height="1260" aria-label="푸른 물결 위로 소용돌이를 그리는 가는 선들"></canvas></figure>
+<aside>
+<h1>해류의 지문</h1><p>점마다 물살의 방향을 계산하고, 그 방향으로 조금씩 걸어 선을 남깁니다. 소용돌이를 세게 만들면 어떤 선이 가장 먼저 휘어질까요?</p>
+<label class="line" for="r0">소용돌이 세기 <output for="r0"></output></label>
+<input type="range" id="r0" min="0" max="100" value="66">
+<label class="line" for="r1">선의 수 <output for="r1"></output></label>
+<input type="range" id="r1" min="300" max="3800" value="2350">
+<label class="line" for="r2">걸음 수 <output for="r2"></output></label>
+<input type="range" id="r2" min="25" max="270" value="175">
+<div class="row"><label for="theme">색 조합</label><select id="theme"><option value="0">인디고와 민트</option><option value="1">석류와 구리</option><option value="2">한지와 먹</option></select></div>
+<div class="line"><button id="remix">새 구도</button><button id="save">PNG 저장</button></div>
+</aside>
+</section>
+<footer><span id="stats" aria-live="polite"></span><span>1680 × 1260</span></footer>
+</main>
+<script>
+'use strict';
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const el = id => document.getElementById(id);
+const TAU = 2 * Math.PI;
+let seed = 17;
+// 같은 구도 번호와 조절값이면 같은 그림을 다시 얻도록, 매번 처음부터 난수를 뽑는다.
+function generator(n) {
+  return () => {
+    n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
+    return n / 4294967296;
+  };
+}
+
+const palettes = [
+  ['#06192b','#24778d','#27c3bc','#b6fff0','#fdc06a'],
+  ['#240e25','#923564','#ea6c58','#ffc98e','#f7f1cf'],
+  ['#f6efd8','#939a8d','#365967','#151d26','#bf492a']
+];
+function paint(random, theme, twist, lines, steps) {
+  const colors = palettes[theme];
+  ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, 1680, 1260);
+  // 중심 근처에서도 속도가 무한히 커지지 않게 분모에 코어 반경의 제곱을 더한다.
+  const eddies = Array.from({length:7}, (_,i) => ({
+    x: 140 + 460 * (i%3) + 320*random(),
+    y: 120 + 405 * Math.floor(i/3) + 250*random(),
+    power: (i%2 ? -1 : 1) * twist * (2 + 2*random())
+  }));
+  const phase = random()*TAU;
+  ctx.lineCap = 'round';
+  for (let i=0; i<lines; i++) {
+    let x = random()*2090-350, y=random()*1570-160;
+    const p = random(), bold = p>.957;
+    ctx.lineWidth = bold ? 2.8 : .65+1.55*random();
+    ctx.strokeStyle = colors[bold ? 4 : p>.78 ? 3 : p>.38 ? 2 : 1];
+    ctx.globalAlpha = bold ? .85 : .16+.55*random();
+    ctx.beginPath(); ctx.moveTo(x,y);
+    for (let j=0; j<steps; j++) {
+      let vx=1+.35*Math.cos(y/113), vy=.58*Math.sin(x/174+phase)+.3*Math.cos(y/86);
+      // 반지름 (dx,dy)를 90도 돌리면 원을 따라가는 접선 (-dy,dx)이 된다.
+      for (const e of eddies) {
+        const dx=x-e.x, dy=y-e.y;
+        const w=e.power/(dx*dx+dy*dy+4100);
+        vx -= w*dy; vy += w*dx;
+      }
+      // 긴 걸음이 급커브를 잘라 버리지 않도록 한 번에 최대 4픽셀만 진행한다.
+      const dt=4/Math.max(.25,Math.hypot(vx,vy));
+      x+=vx*dt; y+=vy*dt;
+      ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  return lines + ' LINES';
+}
+let frame = 0;
+function refresh() {
+  const inputs = [...document.querySelectorAll('input')];
+  inputs.forEach(i => i.previousElementSibling.querySelector('output').value = i.value);
+  // 드래그할 때 쌓인 요청을 묶어서, 다음 화면에 필요한 마지막 상태만 그린다.
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    ctx.save();
+    const count = paint(generator(seed), +el('theme').value, ...inputs.map(i => +i.value));
+    ctx.restore();
+    el('stats').textContent = 'SEED ' + seed + '  /  ' + count;
+    frame = 0;
+  });
+}
+document.querySelectorAll('input,select').forEach(i => i.addEventListener('input', refresh));
+el('remix').onclick = () => { seed++; refresh(); };
+el('save').onclick = () => {
+  if (frame) { requestAnimationFrame(() => el('save').click()); return; }
+  const link = document.createElement('a');
+  link.download = '01-current-' + seed + '.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+};
+refresh();
+</script>
+</html>

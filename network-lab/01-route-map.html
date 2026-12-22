@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>패킷의 여행 · Noriteo</title>
+<style>
+:root{--accent:#76dcff;--muted:#a1b1c9;--line:#303e54;--fg:#f5f8ff;--sheet:#141f31;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1160px;padding:0 4vw 36px;background:radial-gradient(ellipse at 77% 0,#1b2842,transparent 54%),#0b1321;color:var(--fg);font:16px/1.6 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+header,.row,.caption{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid var(--line);padding:19px 0;letter-spacing:1.8px;font:bold 13px monospace;color:var(--accent)}
+header span{color:var(--fg);font-size:16px}header span::before{content:"◈ ";color:var(--accent)}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.055em;margin:26px 0 0;line-height:1.24}
+p{margin:8px 0; color:#c0cee1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:16px;align-items:start;margin-top:24px}
+section,aside{border:1px solid var(--line);border-radius:19px;background:var(--sheet);min-width:0;overflow:hidden}
+aside{padding:18px}
+h2,.caption{font-size:15px;margin:0}
+.caption{padding:12px 17px;font-weight:700}
+.caption b,output,strong{color:var(--accent)}
+#stage{background:#0e192a;user-select:none;-webkit-user-select:none}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+svg text{fill:var(--fg);font:18px system-ui,sans-serif}svg .small{font-size:16px;fill:#a6b7d1}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+#stats div{padding:13px 15px;min-width:0;color:var(--muted);font-size:13px}
+#stats div+div{border-left:1px solid var(--line)}
+#stats b{display:block;color:var(--fg);font-size:clamp(17px,2vw,24px);letter-spacing:-.025em;overflow-wrap:anywhere}
+#stats div:first-child b{color:var(--accent)}
+label{display:block;margin:13px 0;color:#cbd7e8;font-size:14px}
+input,button,select{display:block;width:100%;background:#23334b;color:var(--fg);border:1px solid #3a4d69;border-radius:10px;padding:10px;font:inherit;accent-color:var(--accent);margin:5px 0 0;min-height:44px}
+input[type=range]{margin:0;min-height:28px;padding:0;cursor:pointer}
+button{font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}button.primary{border-color:transparent;background:var(--accent);color:#091421}
+button:hover{filter:brightness(1.14)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid white;outline-offset:2px}
+aside p,footer,#note{font-size:14px;line-height:1.65}
+aside p{margin:12px 0 0}
+#note{border-top:1px solid var(--line);padding:12px 16px;color:#dae4f3;min-height:48px}
+footer{margin:17px 0;padding-left:15px;border-left:3px solid var(--accent);color:var(--muted)}
+footer b{color:#e3ecff}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:12px;margin-top:16px}aside{padding:15px}h1{margin-top:17px}label{margin:9px 0}}
+@media(max-width:500px){body{padding:0 12px 18px;font-size:15px}header{font-size:11px;padding:14px 0}#stats div{padding:8px 7px;font-size:12px}#stats b{font-size:16px}.caption{font-size:13px;padding:10px 12px}#note{font-size:13px;padding:10px 12px}svg text{font-size:21px}svg .small{font-size:19px}}
+</style>
+<header><span>NORITEO</span>NETWORK LAB / 01</header>
+<h1>패킷의 여행</h1>
+<p>서울에서 도쿄까지 패킷을 보내 보세요. 지도 위 회선을 끊거나 복구하면 경로가 즉시 바뀝니다.</p>
+<main>
+<section>
+<div class="caption"><span>가상 회선 · 숫자는 편도 지연(ms)</span><b id="tick"></b></div>
+<div id="stage"><svg id="map" viewBox="0 0 640 380" aria-label="가상 회선 · 숫자는 편도 지연(ms)"></svg></div>
+<div id="stats"></div>
+<div id="note"></div>
+</section>
+<aside>
+<h2>라우팅 실험</h2>
+<label>경로 선택 기준<select id="policy"><option value="time">지연 합계 최소</option><option value="hops">홉 수 최소</option></select></label>
+<label>조정할 회선<select id="link"></select></label>
+<label>회선 지연 <output id="delayText"></output><input type="range" id="delay" min="1" max="100"></label>
+<button id="switch"></button>
+<button id="send" class="primary">패킷 보내기</button>
+<button id="reset">전체 복구 및 초기화</button>
+<p>파랑은 선택 경로, 회색은 대기 회선, 붉은 점선은 끊긴 회선입니다. 패킷은 실제 지연의 50배로 느리게 재생합니다.</p>
+</aside>
+</main>
+<footer><b>코드 읽기</b>　<code>route()</code>는 다익스트라 알고리즘으로 경로를 찾습니다. 모든 회선 비용을 1로 두면 홉 수가 최소인 경로를 구할 수 있어요. 도시와 지연은 설명을 위해 설정한 가상 데이터입니다.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const accent='#76dcff', colors=['#ff849d','#72ddff','#f6cb72','#83e6b5'];
+const say=(id,s)=>$(id).textContent=s;
+function stats(...cells) {
+  $('stats').innerHTML=cells.map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
+}
+
+const sites=[['서울',62,190],['대전',225,72],['부산',225,308],['후쿠오카',411,72],['오사카',411,308],['도쿄',578,190]];
+const initial=[[0,1,6],[0,2,16],[1,2,7],[1,3,11],[2,4,14],[3,4,10],[3,5,15],[4,5,10],[0,5,68],[2,3,5]];
+let links,path,animation;
+const title=e=>sites[e.a][0]+' ↔ '+sites[e.b][0];
+function reset(){
+  links=initial.map(([a,b,ms])=>({a,b,ms,up:true}));
+  $('link').innerHTML=links.map((e,i)=>'<option value="'+i+'">'+title(e)+'</option>').join('');
+  $('policy').value='time';render();
+}
+function route(){
+  const dist=sites.map(()=>Infinity),via=[],done=new Set();
+  dist[0]=0;
+  for(let k=0;k<sites.length;k++){
+    let u=-1;
+    for(let i=0;i<sites.length;i++)if(!done.has(i)&&(u<0||dist[i]<dist[u]))u=i;
+    if(dist[u]===Infinity)break;
+    done.add(u);
+    for(const e of links){
+      if(!e.up||(u!==e.a&&u!==e.b))continue;
+      const v=u===e.a?e.b:e.a;
+      const cost=dist[u]+($('policy').value==='time'?e.ms:1);
+      if(cost<dist[v]){dist[v]=cost;via[v]={u,v,e}}
+    }
+  }
+  // 목적지에서 출발점까지 직전 회선을 역추적한다.
+  const result=[];
+  for(let v=5;via[v];v=via[v].u)result.unshift(via[v]);
+  return result;
+}
+function render(){
+  cancelAnimationFrame(animation);
+  path=route();
+  const ms=path.reduce((s,p)=>s+p.e.ms,0);
+  const chosen=links[+$('link').value];
+  say('delayText',chosen.ms+'ms');$('delay').value=chosen.ms;
+  say('switch',chosen.up?'선택한 회선 끊기':'선택한 회선 복구');
+  let g='',labels='';
+  links.forEach((e,i)=>{
+    const [,x,y]=sites[e.a],[,X,Y]=sites[e.b];
+    const hue=!e.up?colors[0]:path.some(p=>p.e===e)?accent:'#687e9a';
+    const mx=i===8?156:(x+X)/2,my=i===9?143:(y+Y)/2;
+    const midx=i===9?x+(X-x)*(my-y)/(Y-y):mx;
+    const d='M'+x+' '+y+'L'+X+' '+Y;
+    g+='<path d="'+d+'" stroke="'+hue+'" stroke-width="5" '+(!e.up?'stroke-dasharray="9 8"':'')+'/><path d="'+d+'" stroke="transparent" stroke-width="27" style="cursor:pointer" data-i="'+i+'"/>';
+    labels+='<g transform="translate('+midx+' '+my+')" style="cursor:pointer" data-i="'+i+'"><rect x="-24" y="-18" width="48" height="36" fill="#13223b" rx="10" stroke="'+hue+'" stroke-width="'+(e===chosen?3:1)+'"/><text text-anchor="middle" y="7" style="fill:'+hue+'">'+(e.up?e.ms:'×')+'</text></g>';
+  });
+  sites.forEach(([name,x,y],i)=>{
+    g+='<g transform="translate('+x+' '+y+')"><circle r="24" fill="#172d47" stroke="'+((i===0||i===5)?accent:'#8099ba')+'" stroke-width="4"/><circle r="8" fill="#ceeaff"/><text y="'+(y<150?-36:51)+'" text-anchor="middle">'+name+'</text></g>';
+  });
+  $('map').innerHTML=g+labels+'<circle id="packet" cx="62" cy="190" r="10" fill="#ffcd69" visibility="hidden"/>';
+  $('send').disabled=!path.length;
+  say('tick',path.length?'연결됨':'경로 없음');
+  stats(['편도 지연',path.length?ms+'ms':'—'],['홉 수',path.length?path.length+'회':'—'],['활성 회선',links.filter(e=>e.up).length+'개']);
+  say('note',path.length?['서울',...path.map(p=>sites[p.v][0])].join(' → '):'도쿄에 도달할 수 없습니다. 붉은 회선을 눌러 복구하세요.');
+}
+$('send').onclick=()=>{
+  cancelAnimationFrame(animation);
+  const start=performance.now(),ball=$('packet');
+  ball.setAttribute('visibility','visible');say('tick','전송 중');
+  function frame(now){
+    let left=Math.max(0,now-start)/50;
+    for(const {u,v,e} of path){
+      if(left>e.ms){left-=e.ms;continue}
+      const q=left/e.ms;
+      for(const [key,k] of [['cx',1],['cy',2]])ball.setAttribute(key,sites[u][k]*(1-q)+sites[v][k]*q);
+      animation=requestAnimationFrame(frame);return;
+    }
+    ball.setAttribute('cx',578);ball.setAttribute('cy',190);say('tick','도착 완료');
+  }
+  animation=requestAnimationFrame(frame);
+};
+$('switch').onclick=()=>{const e=links[+$('link').value];e.up=!e.up;render()};
+$('map').onclick=ev=>{
+  const node=ev.target.closest('[data-i]');
+  if(node){$('link').value=node.dataset.i;$('switch').click()}
+};
+$('delay').oninput=()=>{links[+$('link').value].ms=+$('delay').value;render()};
+$('policy').onchange=$('link').onchange=render;
+$('reset').onclick=reset;
+reset();
+</script>
+</html>

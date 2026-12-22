@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>달빛 과수원 · NORITEO</title>
+<style>
+*{box-sizing:border-box}body{background:#121319;color:#faf7f0;font:16px/1.6 system-ui,sans-serif;margin:0}
+main{width:min(94%,1240px);margin:auto;padding:26px 0 42px}
+header,footer,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:1.6px;padding:0 0 17px}
+header span,output,b{color:#ffc39d}section{display:grid;grid-template-columns:minmax(0,1fr) 294px;gap:32px;align-items:center;border-block:1px solid #393942;padding:28px 0}
+figure{margin:0}canvas{display:block;width:100%;height:auto}h1{font-size:32px;line-height:1.25;letter-spacing:-1.5px;margin:8px 0 16px}
+p{font-size:14px;color:#c4c4cd;word-break:keep-all;margin:0 0 22px}label,.row{font-weight:600;font-size:14px}
+input[type=range]{width:100%;margin:8px 0 16px;accent-color:#ffc39d}
+button,select{border:1px solid #555561;font:inherit;font-size:14px;border-radius:7px;color:#f9f9f9;background:#242630;padding:10px 12px;cursor:pointer}
+button:hover{filter:brightness(1.2)}button{font-weight:700;flex:1}
+#save{background:#ffc39d;color:#16161a;border-color:transparent}.row{margin:0 0 16px}
+footer{padding:18px 0;color:#bcbccc;letter-spacing:.6px;font-size:11px}output{font-family:monospace}
+@media(max-width:850px){section{grid-template-columns:1fr;gap:20px;padding:16px 0}main{width:min(92%,680px);padding-top:16px}header{font-size:10px}h1{font-size:26px;margin:0 0 8px}p{margin-bottom:12px}}
+</style>
+<main>
+<header>NORITEO　/　GENERATIVE ART <span>PRINT　02</span></header>
+<section>
+<figure><canvas width="1680" height="1260" aria-label="커다란 달과 그 아래 자라는 복숭아나무"></canvas></figure>
+<aside>
+<h1>달빛 과수원</h1><p>가지 끝에서 같은 규칙을 반복해 나무를 키웁니다. 깊이를 한 단계 올릴 때 마지막 가지 수가 어떻게 달라지는지 아래 숫자로 확인해 보세요.</p>
+<label class="line" for="r0">분기 깊이 <output for="r0"></output></label>
+<input type="range" id="r0" min="3" max="11" value="9">
+<label class="line" for="r1">벌어지는 각도 (°) <output for="r1"></output></label>
+<input type="range" id="r1" min="8" max="47" value="26">
+<label class="line" for="r2">바람 <output for="r2"></output></label>
+<input type="range" id="r2" min="-24" max="24" value="-4">
+<div class="row"><label for="theme">색 조합</label><select id="theme"><option value="0">복숭아꽃</option><option value="1">청매화</option><option value="2">가을 석류</option></select></div>
+<div class="line"><button id="remix">새 구도</button><button id="save">PNG 저장</button></div>
+</aside>
+</section>
+<footer><span id="stats" aria-live="polite"></span><span>1680 × 1260</span></footer>
+</main>
+<script>
+'use strict';
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const el = id => document.getElementById(id);
+const TAU = 2 * Math.PI;
+let seed = 17;
+// 같은 구도 번호와 조절값이면 같은 그림을 다시 얻도록, 매번 처음부터 난수를 뽑는다.
+function generator(n) {
+  return () => {
+    n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
+    return n / 4294967296;
+  };
+}
+
+const palettes = [
+ ['#1a1833','#623650','#ffcf97','#2b1931','#fe886e','#ffd6b7'],
+ ['#082633','#1c5d64','#deebba','#0c272c','#6ed5bd','#f1f3be'],
+ ['#2b1d2e','#a44635','#ffd275','#311622','#fd5c3d','#ffb235']
+];
+function paint(random, theme, depth, spread, wind) {
+  const c=palettes[theme], rad=Math.PI/180;
+  const sky=ctx.createLinearGradient(0,0,0,1260);
+  sky.addColorStop(0,c[0]); sky.addColorStop(1,c[1]);
+  ctx.fillStyle=sky; ctx.fillRect(0,0,1680,1260);
+  function disk(x,y,r,color) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fillStyle=color; ctx.fill();
+  }
+  for(let i=0;i<330;i++) disk(1680*random(),1080*random(),.4+random()*1.35,c[2]);
+  const mx=1100+190*random(), my=320+130*random();
+  for(let r=375;r>241;r-=8) {
+    ctx.globalAlpha=.025; disk(mx,my,r,c[2]);
+  }
+  ctx.globalAlpha=1; disk(mx,my,241,c[2]);
+  // 멀리 보이는 각 능선은 주기가 다른 사인파 두 개의 합으로 그린다.
+  for(let i=0;i<4;i++) {
+    ctx.beginPath(); ctx.moveTo(0,1260);
+    for(let x=0;x<=1680;x+=4)
+      ctx.lineTo(x,855+95*i+81*Math.sin(x/251+i*4)+32*Math.sin(x/75+i));
+    ctx.lineTo(1680,1260); ctx.fillStyle=c[3];ctx.globalAlpha=.22+.095*i;ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  let tips=0;
+  // 가지별로 난수의 시작점을 분리하면 깊이를 바꿔도 원래 줄기는 그대로 남는다.
+  function branch(x,y,a,len,w,d,key) {
+    const rand=generator(key), bend=(rand()-.5)*.48;
+    const end=a+bend+wind*rad*.24;
+    const X=x+Math.cos(end)*len, Y=y+Math.sin(end)*len;
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+Math.cos(a)*len*.54,y+Math.sin(a)*len*.54,X,Y);
+    ctx.lineCap='round';ctx.strokeStyle=c[3];ctx.lineWidth=w;ctx.stroke();
+    if (!d) {
+      tips++;
+      // 타원 꽃잎의 중심을 끝점 주변에 퍼뜨린다.
+      for(let k=0;k<8;k++) {
+        const t=TAU*rand(), r=rand()*31, s=4+rand()*9;
+        ctx.fillStyle=rand()>.67?c[5]:c[4];ctx.globalAlpha=.56+.44*rand();
+        ctx.beginPath();ctx.ellipse(X+r*Math.cos(t),Y+r*Math.sin(t),s,s*.42,t+.5,0,TAU);ctx.fill();
+      }
+      ctx.globalAlpha=1;return;
+    }
+    for (const side of [-1,1]) {
+      const angle=side*rad*spread*(.62+.58*rand());
+      branch(X,Y,end*.91-.09*Math.PI/2+angle,len*(.72+.117*rand()),w*.70,d-1,Math.floor(rand()*4294967296));
+    }
+  }
+  branch(777,1270,-Math.PI/2,267,64,depth,Math.floor(random()*4294967296));
+  return tips + ' TIPS';
+}
+let frame = 0;
+function refresh() {
+  const inputs = [...document.querySelectorAll('input')];
+  inputs.forEach(i => i.previousElementSibling.querySelector('output').value = i.value);
+  // 드래그할 때 쌓인 요청을 묶어서, 다음 화면에 필요한 마지막 상태만 그린다.
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    ctx.save();
+    const count = paint(generator(seed), +el('theme').value, ...inputs.map(i => +i.value));
+    ctx.restore();
+    el('stats').textContent = 'SEED ' + seed + '  /  ' + count;
+    frame = 0;
+  });
+}
+document.querySelectorAll('input,select').forEach(i => i.addEventListener('input', refresh));
+el('remix').onclick = () => { seed++; refresh(); };
+el('save').onclick = () => {
+  if (frame) { requestAnimationFrame(() => el('save').click()); return; }
+  const link = document.createElement('a');
+  link.download = '02-orchard-' + seed + '.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+};
+refresh();
+</script>
+</html>

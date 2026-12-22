@@ -1,0 +1,24 @@
+<meta charset=utf-8><meta name=viewport content="width=device-width"><title>네온 스위치</title>
+<body style="margin:0;background:#111127;display:grid;place-items:center;touch-action:none"><canvas id=c width=600 height=330 style="width:min(100vw,175vh)"></canvas><script>
+// d는 대기(-1), 진행(0), 충돌(1)
+s=y=b=0;d=-1;x=510
+onpointerdown=onkeydown=e=>{if(!e.repeat&&(!e.key||e.key==" "))d>0?(x=510,s=d=b=0,y=1):(y=1-y,d=0)}
+setInterval(()=>{with(c.getContext('2d')){
+clearRect(0,0,600,330)
+font='22px monospace'
+for(i=0;i<2;i++){
+fillStyle='#323351'
+fillRect(0,135+i*90,600,3)
+}
+fillStyle='#7fffc4'
+fillText(d>0?'OUT / TAP TO RETRY':'TAP TO SWITCH',24,52)
+fillText(s,506,52)
+for(i=1;i<6;i++)fillRect(75-i*14,130+y*90+i,9,11-i*2)
+beginPath();arc(78,135+y*90,14,0,7);fill()
+fillStyle='#ff6b8a'
+fillRect(x,111+b*90,30,48)
+if(!d){
+if(y==b&&x<92&&x>34)d=1
+else if((x-=5+Math.min(s,14)/2)<-30)x=610,b=Math.random()<.5?1:0,s++
+}
+}},16)</script>

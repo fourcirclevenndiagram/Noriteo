@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>궤도 배송 리그 · Noriteo</title>
+<style>
+:root{--accent:#80dafc;--muted:#a1b1c9;--line:#303e54;--fg:#f5f8ff;--sheet:#141f31;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1160px;padding:0 4vw 36px;background:radial-gradient(ellipse at 77% 0,#1b2842,transparent 54%),#0b1321;color:var(--fg);font:16px/1.6 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+header,.row,.caption{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid var(--line);padding:19px 0;letter-spacing:1.8px;font:bold 13px monospace;color:var(--accent)}
+header span{color:var(--fg);font-size:16px}header span::before{content:"◈ ";color:var(--accent)}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.055em;margin:26px 0 0;line-height:1.24}
+p{margin:8px 0; color:#c0cee1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:16px;align-items:start;margin-top:24px}
+section,aside{border:1px solid var(--line);border-radius:19px;background:var(--sheet);min-width:0;overflow:hidden}
+aside{padding:18px}
+h2,.caption{font-size:15px;margin:0}
+.caption{padding:12px 17px;font-weight:700}
+.caption b,output,strong{color:var(--accent)}
+#stage{background:#0e192a;user-select:none;-webkit-user-select:none}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+svg text{fill:var(--fg);font:18px system-ui,sans-serif}svg .small{font-size:16px;fill:#a6b7d1}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+#stats div{padding:13px 15px;min-width:0;color:var(--muted);font-size:13px}
+#stats div+div{border-left:1px solid var(--line)}
+#stats b{display:block;color:var(--fg);font-size:clamp(17px,2vw,24px);letter-spacing:-.025em;overflow-wrap:anywhere}
+#stats div:first-child b{color:var(--accent)}
+label{display:block;margin:13px 0;color:#cbd7e8;font-size:14px}
+input,button,select{display:block;width:100%;background:#23334b;color:var(--fg);border:1px solid #3a4d69;border-radius:10px;padding:10px;font:inherit;accent-color:var(--accent);margin:5px 0 0;min-height:44px}
+input[type=range]{margin:0;min-height:28px;padding:0;cursor:pointer}
+button{font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}button.primary{border-color:transparent;background:var(--accent);color:#091421}
+button:hover{filter:brightness(1.14)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid white;outline-offset:2px}
+aside p,footer,#note{font-size:14px;line-height:1.65}
+aside p{margin:12px 0 0}
+#note{border-top:1px solid var(--line);padding:12px 16px;color:#dae4f3;min-height:48px}
+footer{margin:17px 0;padding-left:15px;border-left:3px solid var(--accent);color:var(--muted)}
+footer b{color:#e3ecff}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:12px;margin-top:16px}aside{padding:15px}h1{margin-top:17px}label{margin:9px 0}}
+@media(max-width:500px){body{padding:0 12px 18px;font-size:15px}header{font-size:11px;padding:14px 0}#stats div{padding:8px 7px;font-size:12px}#stats b{font-size:16px}.caption{font-size:13px;padding:10px 12px}#note{font-size:13px;padding:10px 12px}svg text{font-size:21px}svg .small{font-size:19px}}
+</style>
+<header><span>NORITEO</span>BOT LEAGUE / 02</header>
+<h1>궤도 배송 리그</h1>
+<p>같은 우주 지도에서 세 봇이 각자 배송합니다. 제한된 연료로 가장 많은 보상을 모으는 전략은 무엇일까요?</p>
+<main>
+<section>
+<div class="caption"><span>항로 · 숫자는 배송 보상</span><b id="tick"></b></div>
+<div id="stage"><svg id="map" viewBox="0 0 640 404" aria-label="항로 · 숫자는 배송 보상"></svg></div>
+<div id="stats"></div>
+<div id="note"></div>
+</section>
+<aside>
+<h2>배송 조건</h2>
+<label>지도 시드<input type="number" id="seed" value="304" min="0"></label>
+<label>연료 한도 <output id="fuelText"></output><input type="range" min="300" max="1700" value="850" step="50" id="fuel"></label>
+<label>항로 강조<select id="focus"><option value="-1">세 봇 모두</option><option value="0">근거리 우선</option><option value="1">고액 우선</option><option value="2">효율 우선</option></select></label>
+<button class="primary" id="step">한 곳씩 배송</button>
+<div class="row"><button id="finish">끝까지</button><button id="reset">다시 시작</button></div>
+<p>중앙 정거장에서 출발합니다. 같은 곳에 두 번 갈 수 없고 귀환 비용은 없습니다. 강조할 봇을 고르면 남은 연료와 이동 횟수가 표시됩니다.</p>
+</aside>
+</main>
+<footer><b>코드 읽기</b>　<code>choose()</code>는 갈 수 있는 정거장마다 점수를 매겨 가장 좋은 한 곳을 선택합니다. 효율 봇은 보상을 연료비로 나눠요. 지금 가장 좋아 보이는 선택을 반복하는 탐욕 알고리즘 세 종류를 비교해 보세요.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const accent='#80dafc', colors=['#ff849d','#72ddff','#f6cb72','#83e6b5'];
+const say=(id,s)=>$(id).textContent=s;
+function stats(...cells) {
+  $('stats').innerHTML=cells.map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
+}
+// 같은 시드에서 같은 난수열을 만드는 선형 합동 생성기.
+function randomFrom(seed) {
+  let state=seed>>>0;
+  return ()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+}
+
+const names=['근거리','고액','효율'];
+const hub={x:320,y:202,reward:0};
+let ports,ships,turn;
+function reset(){
+  const r=randomFrom(+$('seed').value);
+  ports=[];
+  for(let y=0;y<4;y++)for(let x=0;x<6;x++){
+    const port={x:54+x*106+r()*31-15,y:51+y*100+r()*36-18,reward:10+Math.floor(r()*90)};
+    ports.push(port);
+  }
+  ships=names.map((name,i)=>({name,i,fuel:+$('fuel').value,path:[hub],score:0}));
+  say('fuelText',$('fuel').value);
+  turn=0;render();
+}
+function choose(s){
+  const here=s.path[s.path.length-1];
+  let best=-Infinity,pick=null;
+  for(const port of ports){
+    if(s.path.includes(port))continue;
+    const cost=Math.ceil(Math.hypot(port.x-here.x,port.y-here.y));
+    if(cost>s.fuel)continue;
+    const value=[-cost,port.reward,port.reward/cost][s.i];
+    if(value>best){best=value;pick={port,cost}}
+  }
+  return pick;
+}
+function advance(){
+  // 배송 목록은 각자 소유한다. 한 봇의 방문이 다른 봇에 영향을 주지 않는다.
+  if(!ships.some(choose))return false;
+  for(const s of ships){
+    const next=choose(s);
+    if(!next)continue;
+    s.path.push(next.port);
+    s.fuel-=next.cost;
+    s.score+=next.port.reward;
+  }
+  turn++;return true;
+}
+function render(){
+  const f=+$('focus').value;
+  let g='<defs><pattern id="stars" width="47" height="65" patternUnits="userSpaceOnUse"><circle cx="11" cy="12" r="1.4" fill="#354867"/><circle cx="39" cy="49" r=".8" fill="#597394"/></pattern></defs><rect width="640" height="404" fill="url(#stars)"/>';
+  for(const r of [75,135,195,260])g+='<circle cx="320" cy="202" r="'+r+'" fill="none" stroke="#213450"/>';
+  ships.forEach((s,i)=>{
+    const pts=s.path.map(p=>p.x+','+p.y).join(' ');
+    g+='<polyline transform="translate('+(i-1)*4+','+(i-1)*4+')" points="'+pts+'" stroke="'+colors[i]+'" fill="none" stroke-width="4" opacity="'+(f<0||i===f?1:.1)+'"/>';
+  });
+  for(const p of ports){
+    g+='<g transform="translate('+p.x+' '+p.y+')"><circle r="21" fill="#1f314b" stroke="#4b6384" stroke-width="2"/><text y="7" text-anchor="middle">'+p.reward+'</text>';
+    ships.forEach((s,i)=>{
+      if((f===-1||f===i)&&s.path.includes(p))g+='<circle cx="'+(i-1)*14+'" cy="21" r="5" fill="'+colors[i]+'"/>';
+      if((f===-1||f===i)&&s.path[s.path.length-1]===p)g+='<circle r="'+(23+3*i)+'" stroke="'+colors[i]+'" stroke-width="3" fill="none"/>';
+    });
+    g+='</g>';
+  }
+  $('map').innerHTML=g+'<rect x="306" y="188" width="28" height="28" transform="rotate(45 320 202)" fill="#d9ecff"/><circle cx="320" cy="202" r="6" fill="#142039"/>';
+  const over=!ships.some(choose),max=Math.max(...ships.map(s=>s.score));
+  say('tick',turn+'턴'+(over?' · 종료':''));
+  stats(...ships.map((s,i)=>['<span style="color:'+colors[i]+'">● '+s.name+'</span>',s.score+'점']));
+  const summary=over?'우승 · '+ships.filter(s=>s.score===max).map(s=>s.name).join(', ')+'  ':'';
+  say('note',summary+ships.filter(s=>f===-1||s.i===f).map(s=>s.name+' '+(s.path.length-1)+'곳 / 잔여 '+s.fuel).join('  ·  '));
+  $('step').disabled=$('finish').disabled=over;
+}
+$('step').onclick=()=>{advance();render()};
+$('finish').onclick=()=>{while(advance()){}render()};
+$('focus').onchange=render;
+$('seed').onchange=$('fuel').oninput=$('reset').onclick=reset;
+reset();
+</script>
+</html>

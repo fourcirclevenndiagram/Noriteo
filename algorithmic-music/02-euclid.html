@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>세 개의 톱니바퀴 · Noriteo</title>
+<style>
+*{box-sizing:border-box}body{--main:#f9d568;--paper:#f4f1e9;--bg:#171820;background:var(--bg);color:var(--paper);font:15px/1.5 system-ui,sans-serif;margin:0}
+main{max-width:1060px;margin:0 auto;padding:28px 4vw 40px}
+header,.buttons,.controls,.line,.strip{display:flex;gap:12px;align-items:center;justify-content:space-between}
+header,.strip,output{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:1px}
+header{border-bottom:1px solid #45464e;padding-bottom:15px}b,output{color:var(--main)}
+h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.055em;line-height:1.2;margin:26px 0 8px}
+p{color:#c4c3c9;word-break:keep-all;max-width:52em;margin:0 0 24px}
+.screen{background:#222530;border:1px solid #40424c;padding:16px;border-radius:12px}
+canvas{width:100%;height:clamp(170px,26vw,254px);display:block}
+.strip{color:#ccccd4;margin-bottom:12px}
+fieldset{border:0;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+fieldset label{display:flex;gap:5px;align-items:center;font-weight:600;cursor:pointer;font-size:14px}input{accent-color:var(--main)}
+input[type=checkbox]{width:16px;height:16px;margin:0}
+.controls{margin:22px 0;gap:24px}
+.controls label{flex:1;display:block;min-width:0;font-weight:600}
+input[type=range]{width:100%;margin:11px 0 0;display:block}
+button{border-radius:8px;padding:12px 20px;cursor:pointer;font:inherit;font-weight:700;background:#2a2b35;border:1px solid #555663;color:var(--paper)}
+button:hover{filter:brightness(1.13)}button:disabled{cursor:default;opacity:.45}
+#play{color:#181923;background:var(--main);border-color:var(--main);min-width:130px}
+#status{font-size:13px;color:#b8b9c2;flex:1;text-align:center}
+@media(max-width:670px){main{padding:20px 5vw}.controls{display:grid;grid-template-columns:1fr 1fr;gap:16px}.screen{padding:11px}.strip,header,output{font-size:10px}p{font-size:14px;margin-bottom:16px}fieldset label{font-size:12px}.buttons{flex-wrap:wrap}#status{order:3;flex-basis:100%}button{flex:1;padding:12px;white-space:nowrap}}
+</style>
+<main>
+<header>NORITEO　/　SOUND LAB <b>SESSION　02</b></header>
+<h1>세 개의 톱니바퀴</h1><p>열여섯 칸에 각 악기의 타격을 고르게 나눕니다. 킥을 4번으로 고정하고 스네어와 하이햇의 횟수를 서로 다르게 바꾸면 엇박이 생겨요. 마지막 마디에는 짧은 필인이 들어갑니다.</p>
+<div class="screen">
+<div class="strip"><span>EUCLIDEAN RHYTHM　/　16 STEPS</span><span id="clock">01 / 08</span></div>
+<canvas width="1696" height="450" aria-label="왼쪽부터 오른쪽으로 여덟 마디를 보여주는 악보"></canvas>
+<fieldset aria-label="내보내거나 들을 트랙 선택" id="layers"></fieldset>
+</div>
+<div class="controls" id="params"></div>
+<div class="buttons"><button id="play">▶　재생</button><span id="status" role="status"></span><button id="save">MIDI 저장 ↓</button></div>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const colors=['#f9d568','#a5a1ff','#ffae81'];
+const bars=8, end=bars*16;
+const ranges=[["BPM", 72, 170, 116], ["킥", 1, 8, 4], ["스네어", 1, 9, 3], ["하이햇", 1, 16, 9]];
+const parts=[["킥", "Kick", 0], ["스네어", "Snare", 0], ["하이햇", "Closed Hat", 0]];
+const drums=true;
+
+function compose(add,kick,snare,hat) {
+  const counts=[kick,snare,hat], pitches=[36,38,42];
+  // 매 칸마다 hits만큼 눈금이 오른다. 16을 한 바퀴 돌 때마다 타격한다.
+  // 나머지가 hits보다 작은 칸은 막 한 바퀴를 돈 지점이다.
+  for(let bar=0;bar<8;bar++) {
+    const shifts=[0,4,bar%2];
+    counts.forEach((hits,track)=>{
+      for(let i=0;i<16;i++) {
+        const local=(16+i-shifts[track])%16;
+        const pulse=(local*hits)%16<hits;
+        const fill=bar===7 && track===1 && i>=13;
+        if(!pulse&&!fill) continue;
+        const v=fill ? 52+18*(i-13) : (i%4===0?113:i%2===0?91:72);
+        add(track,bar*16+i,1,pitches[track],track===2?v-16:v);
+      }
+    });
+  }
+}
+
+// 화면, 미리 듣기, MIDI가 같은 음표 목록을 공유한다. 한 칸은 16분음표다.
+const inputs=ranges.map(([name,min,max,start],i)=>{
+  const label=document.createElement('label');
+  label.innerHTML='<span class="line">'+name+'<output></output></span><input type="range" aria-label="'+name+'" min="'+min+'" max="'+max+'" value="'+start+'">';
+  el('params').append(label);
+  const input=label.querySelector('input');
+  input.oninput=refresh;
+  return input;
+});
+const checks=parts.map(([name],i)=>{
+  const l=document.createElement('label');
+  l.style.color=colors[i];
+  l.innerHTML='<input type="checkbox" checked style="accent-color:'+colors[i]+'">'+name;
+  el('layers').append(l);
+  const check=l.querySelector('input');
+  check.onchange=refresh;
+  return check;
+});
+let notes=[], bpm, audio, bus, animation, started;
+function refresh() {
+  stop();
+  const values=inputs.map(input=>{
+    input.parentElement.querySelector('output').value=input.value;
+    return +input.value;
+  });
+  bpm=values[0]; notes=[];
+  function add(track,start,len,pitch,velocity) {
+    if (checks[track].checked) notes.push({track,start,len,pitch,velocity});
+  }
+  compose(add,...values.slice(1));
+  el('status').textContent=notes.length ? notes.length+'음 · '+(end*15/bpm).toFixed(1)+'초 · 4/4' : '한 트랙 이상 선택하세요.';
+  el('play').disabled=el('save').disabled=!notes.length;
+  draw(0);
+}
+function draw(step) {
+  const w=canvas.width/end;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let i=0;i<end;i++) {
+    ctx.fillStyle=i%16===0?'#535769':i%4===0?'#3c4051':'#2a2e3b';
+    ctx.fillRect(i*w,0,i%16===0?3:1,450);
+  }
+  for(const n of notes) {
+    const y=drums ? 330-n.track*140 : (91-n.pitch)*7.25;
+    ctx.globalAlpha=.38+n.velocity/205;ctx.fillStyle=colors[n.track];
+    const h=drums?n.velocity*.73:9;
+    ctx.fillRect(n.start*w,y-h/2,Math.max(6,n.len*w-2),h);
+  }
+  ctx.globalAlpha=1;ctx.fillStyle='#ffffff';ctx.fillRect(step*w,0,3,450);
+  el('clock').textContent=String(Math.min(8,Math.floor(step/16)+1)).padStart(2,'0')+' / 08';
+}
+// 클럭은 오디오 장치에 맡긴다. 화면이 한두 프레임 늦어져도 박자가 밀리지 않는다.
+function voice(n,t,duration) {
+  const g=audio.createGain(), perc=drums&&n.track>0;
+  const peak=n.velocity/127*(drums ? .29 : .12);
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+.006);
+  g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  g.connect(bus);
+  let s;
+  if(perc) {
+    // 스네어와 하이햇은 서로 다른 대역을 통과한 짧은 잡음으로 흉내 낸다.
+    s=audio.createBufferSource();s.buffer=noise;
+    const filter=audio.createBiquadFilter();
+    filter.type=n.track===2?'highpass':'bandpass';filter.frequency.value=n.track===2?6200:1650;
+    s.connect(filter);filter.connect(g);
+  } else {
+    s=audio.createOscillator();s.type=n.track===1?'triangle':'sine';
+    s.frequency.setValueAtTime(drums?165:440*2**((n.pitch-69)/12),t);
+    if(drums) s.frequency.exponentialRampToValueAtTime(46,t+.085);
+    s.connect(g);
+  }
+  s.start(t);s.stop(t+duration+.005);
+  // 멈춘 뒤 재생 예약도 취소할 수 있게 발음 객체를 추적한다.
+  playing.add(s);s.onended=()=>playing.delete(s);
+}
+let noise;
+const playing=new Set();
+function stop() {
+  cancelAnimationFrame(animation);
+  if(bus) {
+    bus.disconnect();
+    playing.forEach(s=>s.stop());
+    playing.clear();bus=null;
+  }
+  el('play').textContent='▶　재생';
+  draw(0);
+}
+el('play').onclick=async()=>{
+  if(bus) return stop();
+  if(!audio) {
+    audio=new (window.AudioContext||window.webkitAudioContext)();
+    noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+    const data=noise.getChannelData(0);
+    for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+  }
+  await audio.resume();
+  if(bus||!notes.length) return;
+  bus=audio.createGain();bus.connect(audio.destination);
+  started=audio.currentTime+.08;
+  const unit=15/bpm;
+  for(const n of notes) voice(n,started+n.start*unit,drums?[.23,.16,.069][n.track]:unit*n.len+.065);
+  el('play').textContent='■　정지';
+  function tick(){
+    const step=Math.max(0,(audio.currentTime-started)/unit);
+    if(step>=end) return stop();
+    draw(step);
+    animation=requestAnimationFrame(tick);
+  }
+  tick();
+};
+window.addEventListener('pagehide',stop);
+
+// MIDI 형식 1. 첫 트랙은 박자와 템포, 이후 트랙은 악기별 음표를 담는다.
+const ascii=s=>Array.from(s,c=>c.charCodeAt(0));
+const be=(n,size)=>Array.from({length:size},(_,i)=>n>>>(8*(size-1-i))&255);
+function vlq(n) {
+  // 뒤에 이어질 바이트가 있으면 최상위 비트를 켠다.
+  const out=[n&127];
+  while(n>>=7) out.unshift((n&127)|128);
+  return out;
+}
+function chunk(id,data) { return [...ascii(id),...be(data.length,4),...data]; }
+function midi() {
+  const ppq=480, full=end*ppq/4;
+  const tracks=[chunk('MTrk',[
+    0,255,81,3,...be(Math.round(60000000/bpm),3),
+    0,255,88,4,4,2,24,8,...vlq(full),255,47,0
+  ])];
+  parts.forEach(([,name,program],i)=>{
+    if(!checks[i].checked) return;
+    const chan=drums?9:i;
+    const bytes=[0,255,3,name.length,...ascii(name)];
+    if(!drums) bytes.push(0,192+chan,program);
+    const events=[];
+    for(const n of notes.filter(n=>n.track===i)) {
+      events.push([n.start*120,144+chan,n.pitch,n.velocity],[(n.start+n.len)*120,128+chan,n.pitch,0]);
+    }
+    // 같은 시점에는 직전 음을 먼저 끈다. 파일에는 절대 위치 대신 직전 이벤트와의 차이를 적는다.
+    events.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    let prev=0;
+    for(const [tick,...event] of events) {
+      bytes.push(...vlq(tick-prev),...event);prev=tick;
+    }
+    bytes.push(...vlq(full-prev),255,47,0);
+    tracks.push(chunk('MTrk',bytes));
+  });
+  return new Uint8Array([...chunk('MThd',[0,1,...be(tracks.length,2),...be(ppq,2)]),...tracks.flat()]);
+}
+el('save').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([midi()],{type:'audio/midi'}));
+  link.download='02-euclid-'+bpm+'.mid';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+refresh();
+</script>
+</html>

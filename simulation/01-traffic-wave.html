@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유령 정체 실험실 · Noriteo</title>
+<style>
+:root{--accent:#79e4c2;--muted:#a1b1c9;--line:#303e54;--fg:#f5f8ff;--sheet:#141f31;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1160px;padding:0 4vw 36px;background:radial-gradient(ellipse at 77% 0,#1b2842,transparent 54%),#0b1321;color:var(--fg);font:16px/1.6 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+header,.row,.caption{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid var(--line);padding:19px 0;letter-spacing:1.8px;font:bold 13px monospace;color:var(--accent)}
+header span{color:var(--fg);font-size:16px}header span::before{content:"◈ ";color:var(--accent)}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.055em;margin:26px 0 0;line-height:1.24}
+p{margin:8px 0; color:#c0cee1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:16px;align-items:start;margin-top:24px}
+section,aside{border:1px solid var(--line);border-radius:19px;background:var(--sheet);min-width:0;overflow:hidden}
+aside{padding:18px}
+h2,.caption{font-size:15px;margin:0}
+.caption{padding:12px 17px;font-weight:700}
+.caption b,output,strong{color:var(--accent)}
+#stage{background:#0e192a;user-select:none;-webkit-user-select:none}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+svg text{fill:var(--fg);font:18px system-ui,sans-serif}svg .small{font-size:16px;fill:#a6b7d1}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+#stats div{padding:13px 15px;min-width:0;color:var(--muted);font-size:13px}
+#stats div+div{border-left:1px solid var(--line)}
+#stats b{display:block;color:var(--fg);font-size:clamp(17px,2vw,24px);letter-spacing:-.025em;overflow-wrap:anywhere}
+#stats div:first-child b{color:var(--accent)}
+label{display:block;margin:13px 0;color:#cbd7e8;font-size:14px}
+input,button,select{display:block;width:100%;background:#23334b;color:var(--fg);border:1px solid #3a4d69;border-radius:10px;padding:10px;font:inherit;accent-color:var(--accent);margin:5px 0 0;min-height:44px}
+input[type=range]{margin:0;min-height:28px;padding:0;cursor:pointer}
+button{font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}button.primary{border-color:transparent;background:var(--accent);color:#091421}
+button:hover{filter:brightness(1.14)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid white;outline-offset:2px}
+aside p,footer,#note{font-size:14px;line-height:1.65}
+aside p{margin:12px 0 0}
+#note{border-top:1px solid var(--line);padding:12px 16px;color:#dae4f3;min-height:48px}
+footer{margin:17px 0;padding-left:15px;border-left:3px solid var(--accent);color:var(--muted)}
+footer b{color:#e3ecff}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:12px;margin-top:16px}aside{padding:15px}h1{margin-top:17px}label{margin:9px 0}}
+@media(max-width:500px){body{padding:0 12px 18px;font-size:15px}header{font-size:11px;padding:14px 0}#stats div{padding:8px 7px;font-size:12px}#stats b{font-size:16px}.caption{font-size:13px;padding:10px 12px}#note{font-size:13px;padding:10px 12px}svg text{font-size:21px}svg .small{font-size:19px}}
+</style>
+<header><span>NORITEO</span>SIMULATION / 01</header>
+<h1>유령 정체 실험실</h1>
+<p>장애물이 없는 순환도로입니다. 한 대만 급정거시켜 뒤차의 정체가 어느 방향으로 퍼지는지 관찰하세요.</p>
+<main>
+<section>
+<div class="caption"><span>시계 방향 일방통행 · 120칸</span><b id="tick"></b></div>
+<div id="stage"><svg id="map" viewBox="0 0 640 410" aria-label="시계 방향 일방통행 · 120칸"></svg></div>
+<div id="stats"></div>
+<div id="note"></div>
+</section>
+<aside>
+<h2>운전 조건</h2>
+<label>차량 수 <output id="countText"></output><input type="range" min="8" max="80" value="25" id="count"></label>
+<label>무작위 감속 확률 <output id="noiseText"></output><input type="range" min="0" max="50" value="0" id="noise"></label>
+<div class="row"><button class="primary" id="go">주행 시작</button><button id="step">한 틱</button></div>
+<button id="brake">첫 차량 5틱 급정거</button>
+<button id="reset">처음으로</button>
+<p>흰색 점이 달린 차가 급정거 대상입니다. 빨강은 정지, 노랑은 틱당 1~2칸, 민트는 3~5칸을 나타냅니다.</p>
+<p>차량 수를 조절하면 초기화됩니다. 감속 확률은 주행 중 바꿀 수 있어요.</p>
+</aside>
+</main>
+<footer><b>코드 읽기</b>　<code>advance()</code>에서 모든 차의 다음 속도를 먼저 구하고 위치를 한꺼번에 갱신합니다. 앞차가 비워 줄 칸까지 미리 사용하면 정체가 다르게 나타납니다. 나겔–슈레켄베르크 모형을 단순화한 시뮬레이션입니다.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const accent='#79e4c2', colors=['#ff849d','#72ddff','#f6cb72','#83e6b5'];
+const say=(id,s)=>$(id).textContent=s;
+function stats(...cells) {
+  $('stats').innerHTML=cells.map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('');
+}
+// 같은 시드에서 같은 난수열을 만드는 선형 합동 생성기.
+function randomFrom(seed) {
+  let state=seed>>>0;
+  return ()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+}
+
+let cars,t,brake,rand,timer;
+function run(on){
+  clearInterval(timer);timer=on?setInterval(advance,165):null;
+  say('go',on?'일시정지':'주행 시작');
+}
+function reset(){
+  run(false);t=brake=0;rand=randomFrom(324);
+  const n=+$('count').value;
+  cars=Array.from({length:n},(_,i)=>({p:Math.floor(120*i/n),v:Math.min(5,Math.floor(120/n)-1)}));
+  say('countText',n+'대');render();
+}
+function advance(){
+  // 배열의 다음 차가 앞차다. 순환도로의 마지막 차는 첫 차를 본다.
+  const speeds=cars.map((c,i)=>{
+    const gap=(cars[(i+1)%cars.length].p-c.p+120)%120-1;
+    let v=Math.min(c.v+1,gap,5);
+    if(rand()*100<+$('noise').value)v=Math.max(0,v-1);
+    return i===0&&brake>0?0:v;
+  });
+  cars.forEach((c,i)=>{c.v=speeds[i];c.p=(c.p+c.v)%120});
+  brake=Math.max(0,brake-1);t++;render();
+}
+function render(){
+  let g='<ellipse cx="320" cy="205" rx="268" ry="161" fill="none" stroke="#27374f" stroke-width="55"/><ellipse cx="320" cy="205" rx="268" ry="161" fill="none" stroke="#61738b" stroke-dasharray="6 7"/>';
+  for(const [i,c] of cars.entries()){
+    const a=(c.p/60-.5)*Math.PI,x=320+268*Math.cos(a),y=205+161*Math.sin(a);
+    const rot=Math.atan2(161*Math.cos(a),-268*Math.sin(a))*180/Math.PI;
+    g+='<g transform="translate('+x+' '+y+') rotate('+rot+')"><rect x="-3.8" y="-14" width="7.6" height="28" rx="3" fill="'+(c.v===0?colors[0]:c.v<3?colors[2]:accent)+'"/>'+(i===0?'<circle cy="-22" r="6" fill="white"/>':'')+'</g>';
+  }
+  const stop=cars.filter(c=>c.v===0).length;
+  const speed=cars.reduce((s,c)=>s+c.v,0)/cars.length;
+  $('map').innerHTML=g+'<g text-anchor="middle"><text x="320" y="157" class="small">평균 속도 · 칸/틱</text><text x="320" y="232" style="font-size:70px;font-weight:700;fill:'+accent+'">'+speed.toFixed(2)+'</text><text x="320" y="267">↻　'+(brake?'제동 중 '+brake+'틱':'순환 주행')+'</text></g>';
+  stats(['정지 차량',stop+'대'],['도로 점유율',Math.round(100*cars.length/120)+'%'],['첫 차 속도',cars[0].v+'칸/틱']);
+  say('tick',t+'틱');
+  say('note',brake?'첫 차의 제동이 풀려도 뒤에서 감속이 이어지는지 보세요.':stop?'정지한 차량의 위치와 차량의 진행 방향을 비교하세요.':'주행 중 급정거를 눌러 정체를 만들어 보세요.');
+}
+$('go').onclick=()=>run(!timer);
+$('step').onclick=()=>{run(false);advance()};
+$('brake').onclick=()=>{brake=5;render();run(true)};
+$('noise').oninput=()=>say('noiseText',$('noise').value+'%');
+$('noise').oninput();$('count').oninput=$('reset').onclick=reset;
+reset();
+</script>
+</html>

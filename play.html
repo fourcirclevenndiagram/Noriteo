@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Noriteo · 브라우저 실험실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111420;color:#f5f3e9;font:16px/1.5 system-ui,sans-serif;word-break:keep-all}
+main{margin:0 auto;max-width:1200px;padding:32px 5vw 54px}
+header,small{font:700 12px/1.4 ui-monospace,monospace;color:#9eebdb;letter-spacing:1.2px}
+header{display:flex;justify-content:space-between;border-bottom:1px solid #353949;padding-bottom:18px}
+h1{font-size:clamp(32px,5.2vw,58px);letter-spacing:-.055em;line-height:1.15;margin:36px 0 12px}
+p{margin:0;color:#c1c7d6}
+nav{display:flex;gap:8px;margin:28px 0;flex-wrap:wrap}
+button{font:600 14px system-ui,sans-serif;color:inherit;background:transparent;border-radius:24px;padding:10px 16px;border:1px solid #454a60;cursor:pointer}
+button[aria-pressed=true]{background:#a8efdd;color:#101a23;border-color:transparent}
+section{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,274px),1fr))}
+a{border-radius:15px;border:1px solid #34394d;text-decoration:none;color:inherit;overflow:hidden;background:#1a1e2d;max-width:540px;transition:transform .18s}
+a:hover{transform:translateY(-3px);border-color:#9eebdb}button:hover{border-color:#9eebdb}
+a div{padding:14px 18px 20px}h2{font-size:22px;margin:4px 0 6px;letter-spacing:-.035em}h2:after{content:"↗";float:right;font-weight:400;color:#9eebdb}
+a p{font-size:14px}
+img{display:block;width:100%;aspect-ratio:1.62;background:#0e192a;object-fit:contain}
+a[data-id=generative-art] img,a[data-id=one-kilobyte] img{object-fit:cover}
+a[data-id=algorithmic-music] img{background:#222530}
+@media(max-width:640px){main{padding-top:22px}button{font-size:13px;padding:10px 12px}h1{margin-top:25px}main>p{font-size:14px}nav{margin:18px 0}header{font-size:11px}}
+</style>
+<main>
+<header>NORITEO　/　PLAY <span id="count" aria-live="polite">12 / 12</span></header>
+<h1>브라우저 실험실</h1>
+<p>작품을 누르면 바로 시작합니다. 브라우저의 뒤로 가기로 목록에 돌아오세요.</p>
+<nav aria-label="주제 선택"><button type="button" data-id="all" aria-pressed="true">전체</button>
+<button type="button" data-id="bot-league" aria-pressed="false">봇 리그</button>
+<button type="button" data-id="generative-art" aria-pressed="false">생성 예술</button>
+<button type="button" data-id="simulation" aria-pressed="false">시뮬레이션</button>
+<button type="button" data-id="algorithmic-music" aria-pressed="false">알고리즘 작곡</button>
+<button type="button" data-id="one-kilobyte" aria-pressed="false">1KB 전시관</button>
+<button type="button" data-id="network-lab" aria-pressed="false">네트워크 실험실</button>
+</nav>
+<section>
+<a data-id="bot-league" href="bot-league/01-strawberry-auction.html">
+  <img src="bot-league/01-strawberry-auction.jpg" alt="">
+  <div><small>봇 리그　/　01</small><h2>딸기 경매장</h2>
+  <p>봇 5개가 딸기 20상자를 놓고 벌이는 경매입니다.</p></div>
+</a>
+<a data-id="bot-league" href="bot-league/02-orbit-couriers.html">
+  <img src="bot-league/02-orbit-couriers.jpg" alt="">
+  <div><small>봇 리그　/　02</small><h2>궤도 배송 리그</h2>
+  <p>세 배송 봇 중 누가 한정된 연료를 가장 잘 쓸까요?</p></div>
+</a>
+<a data-id="generative-art" href="generative-art/01-current.html">
+  <img src="generative-art/01-current.jpg" alt="">
+  <div><small>생성 예술　/　01</small><h2>해류의 지문</h2>
+  <p>물살의 방향을 따라 수천 개의 선을 그리세요.</p></div>
+</a>
+<a data-id="generative-art" href="generative-art/02-orchard.html">
+  <img src="generative-art/02-orchard.jpg" alt="">
+  <div><small>생성 예술　/　02</small><h2>달빛 과수원</h2>
+  <p>재귀로 피운 꽃과 달을 한 장의 그림으로 저장하세요.</p></div>
+</a>
+<a data-id="simulation" href="simulation/01-traffic-wave.html">
+  <img src="simulation/01-traffic-wave.jpg" alt="">
+  <div><small>시뮬레이션　/　01</small><h2>유령 정체 실험실</h2>
+  <p>한 대만 세워 정체가 번지는 방향을 관찰하세요.</p></div>
+</a>
+<a data-id="simulation" href="simulation/02-firebreak.html">
+  <img src="simulation/02-firebreak.jpg" alt="">
+  <div><small>시뮬레이션　/　02</small><h2>숲과 방화선</h2>
+  <p>숲에 빈 열을 만들고 남은 나무 수를 비교하세요.</p></div>
+</a>
+<a data-id="algorithmic-music" href="algorithmic-music/01-tides.html">
+  <img src="algorithmic-music/01-tides.jpg" alt="">
+  <div><small>알고리즘 작곡　/　01</small><h2>밀물의 아르페지오</h2>
+  <p>베이스와 화음 위에 여덟 마디의 선율을 쌓으세요.</p></div>
+</a>
+<a data-id="algorithmic-music" href="algorithmic-music/02-euclid.html">
+  <img src="algorithmic-music/02-euclid.jpg" alt="">
+  <div><small>알고리즘 작곡　/　02</small><h2>세 개의 톱니바퀴</h2>
+  <p>킥과 스네어, 하이햇의 엇박을 MIDI로 옮기세요.</p></div>
+</a>
+<a data-id="one-kilobyte" href="one-kilobyte/01-midnight.html">
+  <img src="one-kilobyte/01-midnight.jpg" alt="">
+  <div><small>1KB 전시관　/　01</small><h2>막차의 창가</h2>
+  <p>927바이트로 그린 기차 창밖의 밤을 감상하세요.</p></div>
+</a>
+<a data-id="one-kilobyte" href="one-kilobyte/02-switch.html">
+  <img src="one-kilobyte/02-switch.jpg" alt="">
+  <div><small>1KB 전시관　/　02</small><h2>네온 스위치</h2>
+  <p>선로를 바꿔 분홍 장애물을 피하세요. 탭 또는 스페이스로 출발합니다.</p></div>
+</a>
+<a data-id="network-lab" href="network-lab/01-route-map.html">
+  <img src="network-lab/01-route-map.jpg" alt="">
+  <div><small>네트워크 실험실　/　01</small><h2>패킷의 여행</h2>
+  <p>회선을 끊어 서울에서 도쿄로 가는 길을 바꿔 보세요.</p></div>
+</a>
+<a data-id="network-lab" href="network-lab/02-queue.html">
+  <img src="network-lab/02-queue.jpg" alt="">
+  <div><small>네트워크 실험실　/　02</small><h2>병목 라우터</h2>
+  <p>버퍼 크기에 따라 대기 시간과 손실률이 어떻게 변할까요?</p></div>
+</a>
+</section>
+</main>
+<script>
+// 주소 끝에 선택한 폴더를 남겨, 작품에서 뒤로 오거나 새로 고쳐도 목록을 유지한다.
+const buttons=[...document.querySelectorAll('button')];
+const cards=[...document.querySelectorAll('a')];
+function filter(){
+  const active=buttons.find(b=>b.dataset.id===location.hash.slice(1))||buttons[0];
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===active)));
+  cards.forEach(c=>c.hidden=active.dataset.id!=='all'&&c.dataset.id!==active.dataset.id);
+  document.getElementById('count').textContent=cards.filter(c=>!c.hidden).length+' / '+cards.length;
+}
+buttons.forEach(b=>b.onclick=()=>{location.hash=b.dataset.id;filter()});
+window.addEventListener('hashchange',filter);
+filter();
+</script>
+</html>
