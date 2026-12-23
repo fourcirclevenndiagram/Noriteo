@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>화성으로 간 숫자 10 · Noriteo 버그 박물관</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#ffc184;--bad:#ff987d;--ok:#7de4cf;--line:#344556;--paper:#f5f2e9;--muted:#b7c7d7}
+body{background:#0b121e;color:var(--paper);font:16px/1.6 system-ui,sans-serif;margin:0;word-break:keep-all;font-variant-numeric:tabular-nums}
+main{width:min(1080px,92%);margin:auto;padding:22px 0 36px}
+header,.row,.tags,.samples,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,.label,footer{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:1.4px}
+header{border-bottom:1px solid var(--line);padding-bottom:14px}
+b,.label,a,output{color:var(--accent)}
+h1{margin:18px 0 5px;font-size:clamp(27px,4vw,45px);letter-spacing:-.055em;line-height:1.24}
+p{margin:0;color:var(--muted)}
+.exhibit{border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:22px 0;background:#131f30}
+.scene{display:grid;grid-template-columns:34% 1fr}
+figure{margin:0;position:relative;overflow:hidden;min-height:328px;background:#0d1827}
+svg{position:absolute;width:100%;height:100%;inset:0}
+figcaption{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(transparent,#081322fa);padding:42px 22px 18px;font:700 14px/1.6 monospace;letter-spacing:1px}
+figcaption small{display:block;color:var(--accent);letter-spacing:2px}
+.panel{padding:24px;min-width:0;display:grid;align-content:center;gap:16px}
+.tags{flex-wrap:wrap;color:var(--muted);font-size:14px}
+.compare,.notes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.result{padding:14px 16px;background:#0b1625;border-radius:10px;min-width:0;border-top:3px solid var(--c);font-size:14px}
+.result strong,.result span{color:var(--c)}
+.result strong{display:block;font-size:clamp(21px,2.6vw,32px);line-height:1.35;margin:5px 0;letter-spacing:-.035em;overflow-wrap:anywhere}
+.result p{font-size:14px}
+.old{--c:var(--bad)}.new{--c:var(--ok)}
+#verdict{font-weight:600;line-height:1.55;color:var(--paper)}
+form{padding:20px 24px;display:grid;grid-template-columns:1fr 1fr;gap:18px 32px;background:#19293b;border-top:1px solid var(--line);align-items:center}
+label,legend{font-weight:650;font-size:15px}
+input[type=range]{display:block;width:100%;margin:8px 0 0;accent-color:var(--accent);height:25px}
+fieldset{border:none;margin:0;padding:0;min-width:0}
+.samples{flex-wrap:wrap;justify-content:flex-start;gap:7px;margin-top:6px}
+button,select{appearance:auto;border:1px solid #53657c;color:var(--paper);background:#21364d;font:600 14px system-ui,sans-serif;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:42px}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true]{background:var(--accent);color:#0a1625;border-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+article,details{border:1px solid var(--line);border-radius:12px;padding:18px 22px}
+h2{font-size:18px;margin:0 0 7px}
+article p,details p{font-size:15px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:650}
+pre{background:#060f19;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c2eddf;font:14px/1.7 monospace;border-radius:7px}
+footer{margin-top:18px;flex-wrap:wrap;font-size:12px;letter-spacing:.3px}
+a{text-underline-offset:4px}
+.bars{display:grid;gap:8px}
+.track{height:20px;border-radius:4px;background:#26364b;overflow:hidden}
+.fill{height:100%;background:var(--c)}
+.barlabel{font-size:13px;color:var(--muted);margin-bottom:3px}
+.barlabel span{color:var(--c);font:600 14px monospace}
+@media(max-width:800px){
+.scene{grid-template-columns:1fr}figure{min-height:154px}
+figure svg{height:182px;top:-12px;left:19%}
+figcaption{width:auto;background:none;padding:14px;text-shadow:0 1px 5px #000,0 1px 14px #000;font-size:11px}
+form,.notes{grid-template-columns:1fr;gap:14px}
+main{max-width:620px;padding-top:14px}
+.panel,form,article,details{padding:15px}header,.label{font-size:11px;letter-spacing:.8px}
+p,#verdict,.tags{font-size:14px}.compare{gap:8px}.panel{gap:13px}#verdict{min-height:4.65em}.result{min-height:110px}.result{padding:10px}
+.result p,.result span{font-size:12px}.result strong{font-size:clamp(18px,5vw,24px)}
+.samples button{flex:1;padding:7px 5px;white-space:nowrap;font-size:13px}
+}
+@media(max-width:359px){.compare{grid-template-columns:1fr}.tags{gap:3px}}
+</style>
+<main>
+<header><span>NORITEO　/　버그 박물관</span><b>CASE 01　·　1999</b></header>
+<h1>화성으로 간 숫자 10</h1>
+<p>지상 프로그램이 보낸 값이 10이라고 해 볼게요. 이 숫자를 그대로 읽었는데, 왜 추력기의 효과가 4분의 1도 안 되게 계산됐을까요?</p>
+<section class="exhibit" aria-label="학습용 시뮬레이션">
+<div class="scene">
+<figure>
+<svg viewBox="0 0 360 340" aria-hidden="true">
+<defs>
+<pattern id="stars" width="119" height="107" patternUnits="userSpaceOnUse"><path stroke="#bad9ff" stroke-linecap="round" d="M23 9h1m45 51h1m18 19h.7M17 80h.5m86-54h.8M45 42h1M0 29h1"/><circle cx="88" cy="8" r="1.3" fill="#fff"/></pattern>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" stroke="#56728d" opacity=".22" fill="none"/></pattern>
+</defs>
+<path fill="url(#stars)" d="M-400 -80H800V500H-400Z"/>
+<path fill="url(#grid)" d="M-400 -80H800V500H-400Z"/>
+<defs>
+<radialGradient id="rust" cx=".29" cy=".24" r=".78"><stop stop-color="#ffca8e"/><stop offset=".45" stop-color="#ed8050"/><stop offset=".79" stop-color="#ac4435"/><stop offset="1" stop-color="#452439"/></radialGradient>
+<clipPath id="disc"><circle cx="161" cy="183" r="112"/></clipPath>
+<pattern id="solar" width="9" height="10" patternUnits="userSpaceOnUse"><rect width="9" height="10" fill="#3064a0" stroke="#9bd2ee" stroke-width=".9"/></pattern></defs>
+<circle cx="161" cy="183" r="119" stroke="#ff9266" stroke-width="2" opacity=".2" fill="none"/>
+<circle cx="161" cy="183" r="112" fill="url(#rust)"/>
+<g clip-path="url(#disc)" transform="rotate(-12 161 183)">
+<path fill="#ffedce" opacity=".8" d="M93 75L163 55L226 79 185 83 174 89 145 85 127 89Z"/>
+<path fill="#8d3730" opacity=".52" d="M18 185L59 151 96 157 113 176 140 166 155 180 188 179 195 193 222 187 275 199 246 218 210 213 172 234 154 222 149 201 108 191 91 208 41 197Z"/>
+<path fill="#773634" opacity=".35" d="M135 111L181 108 203 121 218 109 232 115 231 140 204 159 184 150 178 135 145 130Z M58 235L103 231 112 252 180 263 196 303 145 312Z"/>
+<path d="M75 177l41 5 24 6 28-2 24 8-31-3-25 5-42-13Z" fill="#49243b"/>
+<g fill="#813733" opacity=".43"><circle cx="95" cy="129" r="11"/><circle cx="121" cy="113" r="5"/><circle cx="93" cy="102" r="4"/><circle cx="216" cy="236" r="17"/><circle cx="190" cy="247" r="6"/></g>
+</g>
+<ellipse cx="161" cy="183" rx="173" ry="132" transform="rotate(-34 161 183)" fill="none" stroke="#ffc38d" stroke-dasharray="6 6"/>
+<g transform="translate(263 72) rotate(21)"><path stroke="#e7daba" stroke-width="4" d="M-55 0H55"/>
+<rect x="-67" y="-13" width="45" height="26" fill="url(#solar)" stroke="#e6f2ff"/><rect x="22" y="-13" width="45" height="26" fill="url(#solar)" stroke="#e6f2ff"/>
+<rect x="-16" y="-20" width="32" height="37" rx="4" fill="#ffcb67"/><rect x="-10" y="-16" width="13" height="31" fill="#c98236"/>
+<path fill="#faf1d4" d="M-17-32h34a17 14 0 0 1-34 0"/><path stroke="#fff" stroke-width="2" d="M0-41v15"/>
+<path fill="#94f5ee" id="jet" d="M-6 18L0 42 6 18Z"/></g>
+</svg>
+<figcaption><small>1999.09.23</small>MARS CLIMATE ORBITER</figcaption>
+</figure>
+<div class="panel" aria-live="polite" aria-atomic="true">
+<div class="tags"><span class="label">학습 모형　/　충격량 비교</span><span id="readout"></span></div>
+<div class="bars">
+<div class="old"><div class="row barlabel">수정 전 합계<span id="j0"></span></div><div class="track"><div class="fill" id="bar0"></div></div></div>
+<div class="new"><div class="row barlabel">수정 후 합계<span id="j1"></span></div><div class="track"><div class="fill" id="bar1"></div></div></div>
+</div>
+<div class="compare">
+<div class="result old"><span>수정 전　·　숫자만 읽음</span><strong id="before"></strong><p id="why"></p></div>
+<div class="result new"><span>수정 후　·　단위 확인</span><strong id="after"></strong><p id="how"></p></div>
+</div>
+<p id="verdict"></p>
+</div></div>
+<form autocomplete="off">
+<div><div class="row"><label for="impulse">한 번의 충격량</label>
+<select id="unit" aria-label="송신 단위"><option value="lbf">lbf·s (파운드힘·초)</option><option value="N">N·s (뉴턴·초)</option></select></div>
+<input id="impulse" type="range" min="0" max="20" value="10" step="1"></div>
+<div><div class="row"><label for="count">같은 방향 분사</label><output for="count" id="times"></output></div>
+<input id="count" type="range" min="1" max="20" value="5"></div>
+</form>
+</section>
+<div class="notes">
+<article><h2>사건 기록</h2><p>NASA의 화성 기후 궤도선은 화성 궤도 진입 중 교신이 끊겼습니다. 지상 소프트웨어가 AMD 파일에 충격량을 lbf·s로 기록했고, 항법팀은 규격에 적힌 N·s로 읽었습니다. 탐사선 내부 계산은 올바른 단위를 썼습니다.</p></article>
+<article><h2>이 전시의 가정</h2><p>질량 1,000 kg인 가상 물체에 같은 방향의 충격을 반복합니다. 막대는 총충격량을 같은 눈금으로 비교하며 최댓값에 맞춰 눈금이 바뀝니다. 위 그림은 삽화입니다. 실제 분사 기록이나 궤도, 고도는 계산하지 않습니다.</p></article>
+</div>
+<details><summary>코드로 원인과 수정 방법 살펴보기</summary>
+<pre>// 잘못된 해석은 송신 단위를 버린다.
+const wrong = value * count;
+
+// 파일을 쓰기 전에 N·s로 통일한다.
+const factor = unit === &#x27;lbf&#x27; ? 4.448222 : 1;
+const correct = value * factor * count;
+const deltaV = correct / 1000; // m/s</pre><p>1 lbf는 약 4.448222 N입니다. 단위를 N·s로 바꿔 두 막대가 일치하는지 확인하세요. 두 선택지만 있는 실습과 달리 실제 연동에서는 단위가 없거나 알 수 없을 때 입력을 거부해야 합니다.</p></details>
+<footer><span>자료 원문 · 온라인</span><a href="https://discovery.larc.nasa.gov/PDF_FILES/MCO_report_2.pdf#page=17" target="_blank" rel="noopener noreferrer">NASA 조사 보고서 · 16–17쪽 ↗</a>
+<a href="https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8" target="_blank" rel="noopener noreferrer">NIST 단위 환산표 · pound-force ↗</a></footer>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const write = (id,value) => { el(id).textContent=value; };
+const fmt = n => n.toLocaleString('ko-KR',{maximumFractionDigits:4});
+
+// NIST 환산표에 나온 근삿값. 충격량에 들어 있는 초는 바뀌지 않는다.
+const FORCE = 4.448222, MASS = 1000;
+function render() {
+  const value = +el('impulse').value;
+  const count = +el('count').value;
+  const unit = el('unit').value;
+  const wrong = value * count;
+  const factor = unit === 'lbf' ? FORCE : 1;
+  const correct = value * factor * count;
+  const diff = (correct - wrong) / MASS;
+  write('times', count + '회');
+  write('readout', value + ' ' + unit + '·s × ' + count + '회');
+  // 0을 입력해도 길이 계산에서 0으로 나누지 않는다.
+  const scale = Math.max(1,correct);
+  [wrong,correct].forEach((j,i)=>{
+    write('j'+i, fmt(j)+' N·s');
+    el('bar'+i).style.width = (100*j/scale)+'%';
+  });
+  el('jet').setAttribute('d','M-6 18L0 '+(18+2.4*value)+' 6 18Z');
+  write('before',fmt(wrong/MASS)+' m/s');
+  write('after',fmt(correct/MASS)+' m/s');
+  write('why','속도 변화량 · '+value+' × '+count+' ÷ 1,000');
+  write('how',unit==='lbf'?'환산 계수 4.448222 적용':'이미 N·s이므로 그대로 사용');
+  write('verdict', unit==='N' ? '단위가 맞아 두 계산이 일치합니다. lbf·s로 바꿔 보세요.' :
+    value===0 ? '0은 단위가 틀려도 결과가 같습니다. 1 이상을 넣어 보세요.' :
+    '수정 전에는 속도 변화를 '+fmt(diff)+' m/s만큼 작게 추정합니다. 올바른 값의 약 22.5%만 반영한 셈입니다.');
+}
+
+// 폼을 제출하지 않고 입력이 바뀔 때 두 계산 경로를 동시에 갱신한다.
+const form = document.querySelector('form');
+form.onsubmit = event => event.preventDefault();
+form.oninput = render;
+form.onchange = render;
+render();
+</script>
+</html>

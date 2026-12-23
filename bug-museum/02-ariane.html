@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아리안 5와 32,768의 벽 · Noriteo 버그 박물관</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#aeceff;--bad:#ff987d;--ok:#7de4cf;--line:#344556;--paper:#f5f2e9;--muted:#b7c7d7}
+body{background:#0b121e;color:var(--paper);font:16px/1.6 system-ui,sans-serif;margin:0;word-break:keep-all;font-variant-numeric:tabular-nums}
+main{width:min(1080px,92%);margin:auto;padding:22px 0 36px}
+header,.row,.tags,.samples,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,.label,footer{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:1.4px}
+header{border-bottom:1px solid var(--line);padding-bottom:14px}
+b,.label,a,output{color:var(--accent)}
+h1{margin:18px 0 5px;font-size:clamp(27px,4vw,45px);letter-spacing:-.055em;line-height:1.24}
+p{margin:0;color:var(--muted)}
+.exhibit{border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:22px 0;background:#131f30}
+.scene{display:grid;grid-template-columns:34% 1fr}
+figure{margin:0;position:relative;overflow:hidden;min-height:328px;background:#0d1827}
+svg{position:absolute;width:100%;height:100%;inset:0}
+figcaption{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(transparent,#081322fa);padding:42px 22px 18px;font:700 14px/1.6 monospace;letter-spacing:1px}
+figcaption small{display:block;color:var(--accent);letter-spacing:2px}
+.panel{padding:24px;min-width:0;display:grid;align-content:center;gap:16px}
+.tags{flex-wrap:wrap;color:var(--muted);font-size:14px}
+.compare,.notes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.result{padding:14px 16px;background:#0b1625;border-radius:10px;min-width:0;border-top:3px solid var(--c);font-size:14px}
+.result strong,.result span{color:var(--c)}
+.result strong{display:block;font-size:clamp(21px,2.6vw,32px);line-height:1.35;margin:5px 0;letter-spacing:-.035em;overflow-wrap:anywhere}
+.result p{font-size:14px}
+.old{--c:var(--bad)}.new{--c:var(--ok)}
+#verdict{font-weight:600;line-height:1.55;color:var(--paper)}
+form{padding:20px 24px;display:grid;grid-template-columns:1fr 1fr;gap:18px 32px;background:#19293b;border-top:1px solid var(--line);align-items:center}
+label,legend{font-weight:650;font-size:15px}
+input[type=range]{display:block;width:100%;margin:8px 0 0;accent-color:var(--accent);height:25px}
+fieldset{border:none;margin:0;padding:0;min-width:0}
+.samples{flex-wrap:wrap;justify-content:flex-start;gap:7px;margin-top:6px}
+button,select{appearance:auto;border:1px solid #53657c;color:var(--paper);background:#21364d;font:600 14px system-ui,sans-serif;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:42px}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true]{background:var(--accent);color:#0a1625;border-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+article,details{border:1px solid var(--line);border-radius:12px;padding:18px 22px}
+h2{font-size:18px;margin:0 0 7px}
+article p,details p{font-size:15px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:650}
+pre{background:#060f19;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c2eddf;font:14px/1.7 monospace;border-radius:7px}
+footer{margin-top:18px;flex-wrap:wrap;font-size:12px;letter-spacing:.3px}
+a{text-underline-offset:4px}
+.scale{margin:12px 2px 0;height:14px;border-radius:5px;background:linear-gradient(to right,#ae584a 17.232%,#368879 17.232% 82.767%,#ae584a 82.767%);position:relative}
+#pointer{position:absolute;width:4px;top:-6px;height:26px;background:#fff;box-shadow:0 0 0 2px #132233;border-radius:2px;transform:translateX(-50%)}
+.axis{position:relative;height:25px;margin-top:6px;font:13px monospace;color:var(--muted)}
+.axis span{position:absolute;transform:translateX(-50%)}
+#bh{width:112px;padding:5px;border:1px solid #6d8db3;background:#0a1726;color:var(--accent);font:600 19px monospace;border-radius:6px;text-align:center}
+#phase{margin-top:9px;width:100%}
+.limit{display:flex;gap:4px;margin-top:9px}
+.limit span{font:600 16px/1.7 monospace;flex:1;text-align:center;border:1px solid #456179;border-radius:4px;color:var(--ok)}
+.limit span:first-child{background:#314760}
+.limit.blocked span{color:var(--bad);border-color:#92584e}
+#hint{font-size:13px;margin-top:4px}
+@media(max-width:800px){
+.scene{grid-template-columns:1fr}figure{min-height:154px}
+figure svg{height:182px;top:-12px;left:19%}
+figcaption{width:auto;background:none;padding:14px;text-shadow:0 1px 5px #000,0 1px 14px #000;font-size:11px}
+form,.notes{grid-template-columns:1fr;gap:14px}
+main{max-width:620px;padding-top:14px}
+.panel,form,article,details{padding:15px}header,.label{font-size:11px;letter-spacing:.8px}
+p,#verdict,.tags{font-size:14px}.compare{gap:8px}.panel{gap:13px}#verdict{min-height:4.65em}.result{min-height:110px}.result{padding:10px}
+.result p,.result span{font-size:12px}.result strong{font-size:clamp(18px,5vw,24px)}
+.samples button{flex:1;padding:7px 5px;white-space:nowrap;font-size:13px}
+}
+@media(max-width:359px){.compare{grid-template-columns:1fr}.tags{gap:3px}}
+</style>
+<main>
+<header><span>NORITEO　/　버그 박물관</span><b>CASE 02　·　1996</b></header>
+<h1>아리안 5와 32,768의 벽</h1>
+<p>같은 소프트웨어를 쓰는 주 장치와 예비 장치에 같은 값이 들어옵니다. 32,767에 1을 더하면 어떻게 될까요?</p>
+<section class="exhibit" aria-label="학습용 시뮬레이션">
+<div class="scene">
+<figure>
+<svg viewBox="0 0 360 340" aria-hidden="true">
+<defs>
+<pattern id="stars" width="119" height="107" patternUnits="userSpaceOnUse"><path stroke="#bad9ff" stroke-linecap="round" d="M23 9h1m45 51h1m18 19h.7M17 80h.5m86-54h.8M45 42h1M0 29h1"/><circle cx="88" cy="8" r="1.3" fill="#fff"/></pattern>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" stroke="#56728d" opacity=".22" fill="none"/></pattern>
+</defs>
+<path fill="url(#stars)" d="M-400 -80H800V500H-400Z"/>
+<path fill="url(#grid)" d="M-400 -80H800V500H-400Z"/>
+<defs>
+<linearGradient id="metal"><stop stop-color="#86a1bf"/><stop offset=".35" stop-color="#ffffff"/><stop offset=".62" stop-color="#d5e6f8"/><stop offset="1" stop-color="#64799a"/></linearGradient>
+<linearGradient id="burn" x2="0" y2="1"><stop stop-color="#ffffe5"/><stop offset=".35" stop-color="#ffd070"/><stop offset="1" stop-color="#f16b31" stop-opacity="0"/></linearGradient>
+<g id="side">
+<path fill="url(#metal)" d="M-11 95L-9 83 4 59 11 92V221H-11Z"/>
+<path stroke="#456080" stroke-width="3" d="M-11 103H11M-11 145H11M-11 185H11M-11 215H11"/>
+<path fill="#5d6883" d="M-8 221H8L12 232H-12Z"/></g>
+</defs>
+<g transform="translate(157 13) rotate(23 0 150)">
+<g fill="none" stroke="#99b7df" opacity=".5"><path stroke-dasharray="6 7" d="M-86-50V343M87 0V400M-150 114H200M-180 194H180"/>
+<circle cy="151" r="115"/><circle cy="151" r="123" stroke-dasharray="1 7"/></g>
+<g id="flame" fill="url(#burn)"><path d="M-43 232H-18L-30 387Z M18 232H43L30 387Z M-14 239H14L0 351Z"/></g>
+<path fill="url(#metal)" d="M-19 47Q-17 17 0 2Q17 17 19 47V221H-19Z"/>
+<path fill="#c79354" d="M-19 86H19V210H-19Z"/>
+<path fill="#dda96a" d="M-14 86H-4V210H-14Z"/>
+<path stroke="#41536d" stroke-width="4" d="M-19 53H19M-19 81H19M-19 218H19"/>
+<path fill="#7284a5" d="M-8 221H8L15 239H-15Z"/>
+<use href="#side" x="-30"/><use href="#side" x="30" transform="translate(60) scale(-1 1)"/>
+<path stroke="#e0eafa" stroke-width="1.8" d="M-16 116H16M-16 183H16M-16 189H16"/>
+<text y="74" fill="#223b6b" font-family="monospace" font-size="16" font-weight="bold" text-anchor="middle">501</text>
+</g>
+</svg>
+<figcaption><small>1996.06.04</small>ARIANE 5　/　FLIGHT 501</figcaption>
+</figure>
+<div class="panel" aria-live="polite" aria-atomic="true">
+<div class="tags"><span class="label">학습 모형　/　부호 있는 16비트</span><span id="readout"></span></div>
+<div>
+<div class="scale"><i id="pointer"></i></div>
+<div class="axis"><span style="left:17.232%">−32,768</span><span style="left:50%">0</span><span style="left:82.767%">32,767</span></div>
+<div id="bits" class="limit" aria-hidden="true"></div>
+<p id="hint"></p></div>
+<div class="compare">
+<div class="result old"><span>수정 전　·　항상 변환</span><strong id="before"></strong><p id="why"></p></div>
+<div class="result new"><span>수정 후　·　조건 검사</span><strong id="after"></strong><p id="how"></p></div>
+</div>
+<p id="verdict"></p>
+</div></div>
+<form autocomplete="off">
+<div>
+<div class="row"><label for="bh">가상 정렬값 BH</label><input type="number" min="-50000" max="50000" value="32768" step="1" id="bh"></div>
+<input type="range" min="-50000" max="50000" step="1" value="32768" id="dial" aria-label="정렬값 조절">
+<div class="samples"><button type="button" data-v="-32769">−32,769</button><button type="button" data-v="-32768">−32,768</button><button type="button" data-v="32767">32,767</button><button type="button" data-v="32768">32,768</button></div>
+</div>
+<div><label for="phase">비행 단계</label>
+<select id="phase"><option value="flight">이륙 후 · 정렬 불필요</option><option value="ground">이륙 전 · 정렬 필요</option></select>
+<p style="font-size:13px;margin-top:8px">−50,000부터 50,000까지의 정수를 입력하세요. 이륙 전으로 바꾸면 범위 검사도 볼 수 있습니다.</p></div>
+</form>
+</section>
+<div class="notes">
+<article><h2>사건 기록</h2><p>아리안 5의 첫 비행에서 이륙 뒤에도 정렬 기능이 작동했습니다. 수평 속도와 관련된 내부 값 BH를 64비트 실수에서 부호 있는 16비트 정수로 바꾸려다 예외가 발생했습니다. 예비 장치에 이어 주 장치도 멈췄고, 탑재 컴퓨터는 진단 정보를 비행 데이터로 해석했습니다.</p></article>
+<article><h2>이 전시의 가정</h2><p>정수로 딱 떨어지는 가상의 실수만 사용합니다. 32,768은 경계를 보여주는 예시입니다. 두 장치의 처리 시차와 비행 제어는 생략했습니다. 수정 후의 단계 분기와 입력 거부는 이 전시에서 제안하는 방어 코드입니다.</p></article>
+</div>
+<details><summary>코드로 원인과 수정 방법 살펴보기</summary>
+<pre>// 수정 전에는 두 장치 모두 무조건 변환을 시도한다.
+if (bh &lt; -32768 || bh &gt; 32767) throw new RangeError();
+
+// 수정 후 예시. 별도의 함수 안에서 불필요한 작업부터 뺀다.
+if (inFlight) return &#x27;정렬 생략&#x27;;
+if (bh &lt; -32768 || bh &gt; 32767) return &#x27;입력 거부&#x27;;
+return bh; // 실습에서 입력은 항상 정수다.</pre><p>16비트에 2의 보수로 담을 수 있는 범위는 −2¹⁵부터 2¹⁵−1까지입니다. 이 모형은 예외를 직접 발생시킵니다. 자바스크립트의 Int16Array에 32,768을 쓰면 −32,768로 바뀌므로 실제 사건의 예외를 보여주기 어렵습니다.</p></details>
+<footer><span>자료 원문 · 온라인</span><a href="https://docenti.ing.unipi.it/~a009435/issw/extra/esa-x-1819eng.pdf#page=8" target="_blank" rel="noopener noreferrer">아리안 501 조사위원회 보고서 · 2.1–2.2절 ↗</a></footer>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const write = (id,value) => { el(id).textContent=value; };
+const fmt = n => n.toLocaleString('ko-KR',{maximumFractionDigits:4});
+
+const min = -(2**15), max = 2**15-1;
+// 범위 밖의 값을 잘라내거나 순환시키지 않고 변환 실패를 재현한다.
+function checkedInt16(bh) {
+  if (bh<min || bh>max) throw new RangeError('정렬값 범위 초과');
+  return bh;
+}
+function oldDevice(bh) {
+  try { return checkedInt16(bh); }
+  catch (err) {
+    if (!(err instanceof RangeError)) throw err;
+    return null; // 이 모형에서는 해당 장치가 정지한 것으로 표시한다.
+  }
+}
+function guardedDevice(bh,inFlight) {
+  if (inFlight) return '정렬 생략';
+  if (bh<min || bh>max) return '입력 거부';
+  return checkedInt16(bh);
+}
+el('dial').oninput=()=>{ el('bh').value=el('dial').value; };
+document.querySelectorAll('[data-v]').forEach(button=>{
+  button.onclick=()=>{ el('bh').value=button.dataset.v; render(); };
+});
+function render(){
+  const input=el('bh'), bh=input.valueAsNumber;
+  const valid=Number.isInteger(bh)&&Math.abs(bh)<=50000;
+  const flight=el('phase').value==='flight';
+  input.setAttribute('aria-invalid',String(!valid));
+  el('flame').style.display=flight?'':'none';
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(valid&&+b.dataset.v===bh)));
+  el('pointer').hidden=!valid;
+  if(!valid) {
+    ['readout','before','after','why','how','hint','bits'].forEach(id=>write(id,''));
+    write('verdict','−50,000부터 50,000까지의 정수만 비교할 수 있습니다.');
+    return;
+  }
+  el('dial').value=bh;
+  el('pointer').style.left=(bh+50000)/1000+'%';
+  write('readout','BH = '+fmt(bh)+'.0');
+  const backup=oldDevice(bh), primary=oldDevice(bh);
+  const failed=backup===null&&primary===null;
+  const fixed=guardedDevice(bh,flight);
+  // 유효한 값에만 2의 보수 표기를 만든다. 범위를 넘긴 값에는 비트가 배정되지 않는다.
+  const pattern=failed?'×'.repeat(16):(bh<0?65536+bh:bh).toString(2).padStart(16,'0');
+  el('bits').classList.toggle('blocked',failed);
+  el('bits').replaceChildren(...Array.from(pattern,digit=>{
+    const box=document.createElement('span');
+    box.textContent=digit;
+    return box;
+  }));
+  write('hint',failed?'표현 불가 · 허용 범위에서 '+fmt(Math.max(min-bh,bh-max))+'만큼 벗어났습니다.':'16비트 표현 · 맨 왼쪽 비트가 1이면 음수입니다.');
+  write('before',failed?'두 장치 정지':fmt(primary));
+  write('why',failed?'예비와 주 장치 모두 변환 예외':'두 장치 모두 변환 성공');
+  write('after',typeof fixed==='string'?fixed:fmt(fixed));
+  write('how',flight?'변환을 실행하지 않음':failed?'범위 초과를 보고하고 변환 차단':'범위 확인 후 변환 성공');
+  write('verdict',flight?(failed?'같은 코드와 입력을 쓰면 예비 장치도 같은 이유로 멈춥니다. 이륙 후에는 이 계산을 생략할 수 있습니다.':'값은 범위 안에 있습니다. 이륙 후에는 정렬이 필요 없으므로 수정한 코드는 계산을 건너뜁니다.'):
+    failed?'이륙 전에는 정렬이 필요합니다. 잘못된 값을 저장하지 않고 오류를 알려 다시 확인하도록 합니다.':'정렬이 필요한 단계에서 유효한 값을 넣으면 두 결과가 같습니다.');
+}
+
+// 폼을 제출하지 않고 입력이 바뀔 때 두 계산 경로를 동시에 갱신한다.
+const form = document.querySelector('form');
+form.onsubmit = event => event.preventDefault();
+form.oninput = render;
+form.onchange = render;
+render();
+</script>
+</html>

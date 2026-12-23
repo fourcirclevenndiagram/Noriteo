@@ -8,11 +8,11 @@
 
 ## 시작하기
 
-- **브라우저 실험 12개** · [저장소 ZIP 받기](https://github.com/fourcirclevenndiagram/Noriteo/archive/refs/heads/main.zip) → 압축 풀기 → [play.html](play.html)을 브라우저로 열기. 각 작품의 HTML 하나만 따로 내려받아도 실행할 수 있다. GitHub의 파일 화면에는 소스 코드가 보인다.
+- **브라우저 실험 14개** · [저장소 ZIP 받기](https://github.com/fourcirclevenndiagram/Noriteo/archive/refs/heads/main.zip) → 압축 풀기 → [play.html](play.html)을 브라우저로 열기. 각 작품의 HTML 하나만 따로 내려받아도 실행할 수 있다. GitHub의 파일 화면에는 소스 코드가 보인다.
 - **코드와 로그 실습 12개** · 각 폴더의 안내에 따라 저장소 최상위에서 명령을 실행한다. Python 3.8 이상과 Node.js 16 이상을 사용하며 추가 패키지는 필요 없다. 버그 찾기의 첫 테스트는 일부러 실패하도록 만들었다.
 - **처음이라면** · [장애 추리](sre-incidents/)에서 첫 로그만 읽고 원인을 적어 보자. 코드 한 줄 없이도 시작할 수 있다.
 
-## 열두 가지 주제 · 24개 실습
+## 열세 가지 주제 · 26개 실습
 
 | 번호 | 카테고리 | 첫 번째 | 두 번째 | 실행 환경 |
 |---:|---|---|---|---|
@@ -28,6 +28,7 @@
 | 10 | [괴상한 코드](cursed-code/) | 문자 없는 주문 | 괄호로 찍는 영수증 | Node.js · Python |
 | 11 | [1KB 전시관](one-kilobyte/) | 막차의 창가 | 네온 스위치 | 브라우저 |
 | 12 | [네트워크 실험실](network-lab/) | 패킷의 여행 | 병목 라우터 | 브라우저 |
+| 13 | [버그 박물관](bug-museum/) | 화성으로 간 숫자 10 | 아리안 5와 32,768의 벽 | 브라우저 |
 
 ## 어셈블리와 퍼즐
 
